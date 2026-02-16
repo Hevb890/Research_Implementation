@@ -16,5 +16,10 @@ class HTNSolver:
                     sub_plan = self.plan(method.subtasks + remaining_tasks)
                     if sub_plan is not None:
                         return sub_plan
+        
+        if current_task is self.operators:
+            op = self.operators[current_task]
+            return [op] + self.plan(remaining_tasks)
+        
         return None
 
