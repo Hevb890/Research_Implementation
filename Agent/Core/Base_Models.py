@@ -23,3 +23,23 @@ class Method:
         self.target_task = target_task
         self.subtasks = subtasks # List of task_id strings
         self.constraint_fn = constraint_fn # Executable logic
+
+# Dummy Observer Module
+class Observer:
+    def __init__(self, agent_id, triggering_module):
+        self.agent_id = agent_id
+        self.triggering_module = triggering_module
+        self.subscriptions = {}
+    
+    def on_update_recieved(self, var_name, new_value):
+        if var_name in self.subscriptions:
+            if self._evaluate_condition(var_name, new_value):
+                print("Checking the significance of Observed Change")
+                self.triggering_module()
+
+    def _evaluate_condition(self, var_name, value):
+        if isinstance(value, bool):
+            return value
+        return value is not None
+
+            
