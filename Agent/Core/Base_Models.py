@@ -1,3 +1,6 @@
+import queue
+import threading
+
 class Capability:
     """The bridge between the Planner and the real-world functions."""
     def __init__(self, name, func, module_target):
@@ -33,13 +36,30 @@ class Observer:
     
     def on_update_recieved(self, var_name, new_value):
         if var_name in self.subscriptions:
+            task_id, priority = self.subscriptions[var_name]
             if self._evaluate_condition(var_name, new_value):
                 print("Checking the significance of Observed Change")
-                self.triggering_module()
+                self.triggering_module.activate(task_id, priority)
 
     def _evaluate_condition(self, var_name, value):
         if isinstance(value, bool):
             return value
         return value is not None
 
-            
+# Triggering Module
+class TriggeringModule:
+    def __init__(self, htn_planner):
+        self.htn_planner = htn_planner
+        self._task_queue = queue.PriorityQueue()
+        self._start_engine()
+
+    def _activate(self, task_id, priority=10):
+        self._task_queue.put((priority, task_id))
+
+    def _start_engine(self):
+        def process():
+            while True:
+                priority, task_id = self._task_queue.get()
+                self.htn_planner.plan(task_id)
+                self._task_queue.task_done()
+        threading.Thread(target=process, daemon=True).start()
