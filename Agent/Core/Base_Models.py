@@ -63,3 +63,19 @@ class TriggeringModule:
                 self.htn_planner.plan(task_id)
                 self._task_queue.task_done()
         threading.Thread(target=process, daemon=True).start()
+
+# Communication Module using LLM
+class CommunicationModule:
+    def __init__(self, api_key= None, model_name = "Model_Name"):
+        self.model_name = model_name
+
+    def generate_message(self, context_data):
+        prompt = f"As an autonomous agent, communicate the following status {context_data}"
+        response = "Sample Response"
+        return response
+    
+    def send_external(self, agent_id, message):
+        """Logic of communicating to other agents"""
+        return True
+
+
