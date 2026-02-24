@@ -1,5 +1,4 @@
-from Core.Universal_Solver import HTNSolver
-from Core.Base_Models import Method, Operator
+from Agent.Core.Universal_Solver import HTNSolver
 
 class LocalKnowledgeBase:
     def __init__(self, status):
@@ -8,12 +7,19 @@ class LocalKnowledgeBase:
         return self.status
     
 class Agent:
-    def __init__(self, ID, lkb):
+    def __init__(self, ID, lkb, methods, operators):
         self.ID = ID
         self.lkb = lkb
-        self.planner = HTNSolver(Method, Operator, lkb)
+        self.planner = HTNSolver(methods, operators, lkb)
 
     def run_planner(self, high_level_task):
+        print(f"\n--- Agent {self.ID} Planning for: {high_level_task} ---")
         plan = self.planner.plan([high_level_task])
-        return plan
-    
+        
+        if plan:
+            print(f"Plan constructed successfully with {len(plan)} steps.")
+            return plan
+        else:
+            print("Planning failed. No valid decomposition found for current LKB state.")
+            return None
+
