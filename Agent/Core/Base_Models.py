@@ -1,5 +1,7 @@
 import queue
 import threading
+# from google import genai
+# from google.genai import types
 
 class Capability:
     """The bridge between the Planner and the real-world functions."""
@@ -65,17 +67,35 @@ class TriggeringModule:
         threading.Thread(target=process, daemon=True).start()
 
 # Communication Module using LLM
-class CommunicationModule:
-    def __init__(self, api_key= None, model_name = "Model_Name"):
-        self.model_name = model_name
-
-    def generate_message(self, context_data):
-        prompt = f"As an autonomous agent, communicate the following status {context_data}"
-        response = "Sample Response"
-        return response
+# class CommunicationModule:
+#     def __init__(self, api_key, model_name):
+#         """
+#             Modern LLM Communication Module using the google-genai SDK.
+#             Handles multi-agent message dispatching and state-aware generation.
+#         """
+#         self.client = genai.Client(api_key=api_key)
+#         self.model_name = model_name
+#         self.model_id = model_name
+#         self.channels = {}
     
-    def send_external(self, agent_id, message):
-        """Logic of communicating to other agents"""
-        return True
+#     def generate_agent_message(self, target_id, lkb_context):
+#         """
+#             Acts as the 'Node' in the communication flow.
+#             Translates LKB facts into a targeted message for a specific agent.
+#         """
+#         if target_id not in self.channels:
+#             self.channels[target_id] = []
+        
+
+
+
+#     def generate_message(self, context_data):
+#         prompt = f"As an autonomous agent, communicate the following status {context_data}"
+#         response = "Sample Response"
+#         return response
+    
+#     def send_external(self, agent_id, message):
+#         """Logic of communicating to other agents"""
+#         return True
 
 
