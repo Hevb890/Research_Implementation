@@ -1,14 +1,13 @@
 import queue
 import threading
-# from google import genai
-# from google.genai import types
+from google import genai
+
 
 class Capability:
     """The bridge between the Planner and the real-world functions."""
-    def __init__(self, name, func, module_target):
+    def __init__(self, name, func):
         self.name = name
         self.func = func
-        self.module_target = module_target
 
     def invoke(self, agent, context, **kwargs):
         # print(f"[{self.module_target}] Executing {self.name}...")
@@ -59,43 +58,44 @@ class TriggeringModule:
         self._task_queue.put((priority, task_id))
 
     def _start_engine(self):
-        def process():
-            while True:
-                priority, task_id = self._task_queue.get()
-                self.htn_planner.plan(task_id)
-                self._task_queue.task_done()
-        threading.Thread(target=process, daemon=True).start()
+            def process():
+                while True:
+                    priority, task_id = self._task_queue.get()
+                    # 1. Build the Graph (Reasoning)
+                    plan = self.htn_planner.plan([task_id])
+                    
+                    # 2. Execute the Graph (Action)
+                    if plan:
+                        for task in plan:
+                            # If it's a communication task, trigger the agent's LLM
+                            if "TALK" in task.task_id:
+                                target = task.params.get("target_agent")
+                                self.agent.speak(target, self.htn_planner.lkb.get_status())
+                            else:
+                                # Run standard physical capabilities
+                                task.capability.invoke(self.agent, self.htn_planner.lkb)
+                                
+                    self._task_queue.task_done()
+            threading.Thread(target=process, daemon=True).start()
 
 # Communication Module using LLM
-# class CommunicationModule:
-#     def __init__(self, api_key, model_name):
-#         """
-#             Modern LLM Communication Module using the google-genai SDK.
-#             Handles multi-agent message dispatching and state-aware generation.
-#         """
-#         self.client = genai.Client(api_key=api_key)
-#         self.model_name = model_name
-#         self.model_id = model_name
-#         self.channels = {}
-    
-#     def generate_agent_message(self, target_id, lkb_context):
-#         """
-#             Acts as the 'Node' in the communication flow.
-#             Translates LKB facts into a targeted message for a specific agent.
-#         """
-#         if target_id not in self.channels:
-#             self.channels[target_id] = []
+class CommunicationModule:
+    def __init__(self, api_key, model_id):
+        self.client = genai.Client(api_key=api_key)
+        self.model_id = model_id
+        self.channels = {} # Local memory of conversations
+
+    def generate_agent_message(self, target_id, lkb_context):
+        if target_id not in self.channels:
+            self.channels[target_id] = []
+            
+        prompt = f"Agent update for {target_id}. Context: {lkb_context}."
+        response = self.client.models.generate_content(
+            model=self.model_id,
+            contents=prompt
+        )
         
-
-
-
-#     def generate_message(self, context_data):
-#         prompt = f"As an autonomous agent, communicate the following status {context_data}"
-#         response = "Sample Response"
-#         return response
-    
-#     def send_external(self, agent_id, message):
-#         """Logic of communicating to other agents"""
-#         return True
+        self.channels[target_id].append(f"OUT: {response.text}")
+        return response.text
 
 
