@@ -1,0 +1,19 @@
+{
+  "sqltools.connections": [
+    {
+      "mysqlOptions": {
+        "authProtocol": "default",
+        "enableSsl": "Disabled"
+      },
+      "previewLimit": 50,
+      "server": "database-2.c50k4cug8zg1.eu-north-1.rds.amazonaws.com",
+      "port": 3306,
+      "driver": "MySQL",
+      "name": "database-2",
+      "group": "Research",
+      "database": "mysql",
+      "username": "admin",
+      "askForPassword": true
+    }
+  ]
+}

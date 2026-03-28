@@ -1,6 +1,6 @@
 from fastapi import FastAPI
-from Agent.Core.Base_Models import Capability, Operator, Method
-from Agent.Main_Agent import LocalKnowledgeBase, Agent
+from Agent.Core.HTN_Elements import Capability, Operator, Method
+from Agent.Agent_Entity import LocalKnowledgeBase, Agent
 
 app = FastAPI()
 
