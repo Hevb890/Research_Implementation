@@ -1,8 +1,9 @@
 class Capability:
     """The bridge between the Planner and the real-world functions."""
-    def __init__(self, name, func):
+    def __init__(self, name, func, target_module):
         self.name = name
         self.func = func
+        self.target_module = target_module
 
     def invoke(self, agent, context, **kwargs):
         # print(f"[{self.module_target}] Executing {self.name}...")

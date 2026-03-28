@@ -16,3 +16,6 @@ class Observer:
             task_id, priority = self.subscriptions[var_name]
             print(f"[{self.agent_id}] Observer detected change in {var_name}. Activating {task_id}")
             self.triggering_module._activate(task_id, priority)
+
+    def is_subscribed(self, param_name):
+        return param_name in self.subscriptions

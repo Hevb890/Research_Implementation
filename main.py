@@ -1,66 +1,53 @@
-from fastapi import FastAPI
-from Agent.Core.HTN_Elements import Capability, Operator, Method
-from Agent.Agent_Entity import LocalKnowledgeBase, Agent
+from fastapi import FastAPI, BackgroundTasks, HTTPException
+from pydantic import BaseModel
+from registry import crew, world
+from Agent.Core.Trace_Logger import global_trace
 
-app = FastAPI()
+app = FastAPI(title="HTN Multi-Agent E-Commerce")
 
-# This is a testing endpoint
+# --- Request Models ---
+class SliderUpdate(BaseModel):
+    param_name: str
+    value: int | bool
+
+class AgentMessage(BaseModel):
+    agent_id: str
+    message: str
+
+# --- Endpoints ---
+
 @app.get("/")
-def health_check():
-    return "MAS Workflow Construction is Running"
+def read_root():
+    return {"status": "Active", "agents": list(crew.agents.keys())}
 
-# --- 1. Define Capability Functions ---
-def check_inventory(agent, context):
-    print(f"Agent {agent.ID}: Checking warehouse stock...")
-    return True
+class Update(BaseModel):
+    param: str
+    value: int | bool
 
-def process_payment(agent, context):
-    print(f"Agent {agent.ID}: Securing funds from Gateway...")
-    return True
+@app.post("/update-world")
+async def update_world(data: Update):
+    # This starts the chain reaction
+    world.update_parameter(data.param, data.value)
+    return {"status": "Processing Cascade"}
 
-def ship_package(agent, context):
-    print(f"Agent {agent.ID}: Generating tracking number...")
-    return True
-
-# --- 2. Create Capability Objects ---
-cap_inventory = Capability("InventoryCheck", check_inventory, "WAREHOUSE")
-cap_payment = Capability("PaymentProcess", process_payment, "FINANCE")
-cap_shipping = Capability("ShippingDispatch", ship_package, "LOGISTICS")
-
-# --- 3. Create Operators (Primitive Tasks) ---
-# These are the leaf nodes of your HTN Graph
-operators = {
-    "OP_CHECK_STOCK": Operator("OP_CHECK_STOCK", cap_inventory),
-    "OP_BILL_CUSTOMER": Operator("OP_BILL_CUSTOMER", cap_payment),
-    "OP_SHIP_ITEM": Operator("OP_SHIP_ITEM", cap_shipping)
-}
-
-# --- 4. Create Methods (Compound Tasks / Logic) ---
-# This defines HOW the agent thinks
-methods = {
-    "ORDER_FULFILLMENT": [
-        Method(
-            name="StandardFulfillment",
-            target_task="ORDER_FULFILLMENT",
-            subtasks=["OP_CHECK_STOCK", "OP_BILL_CUSTOMER", "OP_SHIP_ITEM"],
-            # Logic: Only run this if LKB status is 'READY'
-            constraint_fn=lambda lkb: lkb.get_status() == "READY"
-        )
-    ]
-}
-
-# Initialize Local Knowledge Base
-my_lkb = LocalKnowledgeBase(status="READY")
-
-# Instantiate Agent with the E-commerce Domain
-my_agent = Agent(
-    ID="Store_Bot_01", 
-    lkb=my_lkb, 
-    methods=methods, 
-    operators=operators
-)
-
-@app.get("/plan")
+@app.get("/global-plan")
 def get_plan():
-    my_plan = my_agent.run_planner("ORDER_FULFILLMENT")
-    return my_plan
+    # Returns the merged graph of all agents' partial plans
+    return {
+        "nodes": global_trace.nodes,
+        "edges": global_trace.edges
+    }
+
+@app.get("/agent/{agent_id}/status")
+def get_agent_status(agent_id: str):
+    """Check what is inside an agent's Local Knowledge Base and Inbox."""
+    if agent_id not in crew.agents:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    
+    agent = crew.agents[agent_id]
+    return {
+        "id": agent.ID,
+        "lkb": agent.lkb.state,
+        "inbox": agent.inbox,
+        "outbox": agent.comm_module.channels
+    }

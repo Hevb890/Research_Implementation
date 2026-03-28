@@ -3,7 +3,7 @@ class WorldModel:
         self.params = {k: {"value": v, "subscribers": []} for k, v in initial_params.items()}
         
 
-    def update_parameters(self, var_name, new_value):
+    def update_parameter(self, var_name, new_value):
         if var_name in self.params and self.params[var_name]["value"] != new_value:
             self.params[var_name]["value"] = new_value
             for callback in self.params[var_name]["subscribers"]:
