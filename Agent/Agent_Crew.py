@@ -27,6 +27,7 @@ class AgentCrew:
             
             
             reciepient.trigger._activate("PROCESS_INCOMING_MESSAGE", priority=5, origin_node=parent_node_id)
+            global_trace.add_log(sender_id, f"Sent coordination message to {receiver_id}")
         else:
             print(f"[Crew] Delivery Failed: Recipient '{reciepient_id}' is not in this crew.")
     
