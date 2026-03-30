@@ -5,7 +5,7 @@ class AgentCrew:
     
     def add_agent(self, agent):
         self.agents[agent.ID] = agent
-        self.crew = self
+        agent.crew = self
         print(f"[Crew] Agent {agent.ID} is now online.")
     
     def dispatch_message(self, sender_id, reciepient_id, content, parent_node_id=None):
@@ -16,7 +16,7 @@ class AgentCrew:
                 "msg": content
             })
 
-            reciepient.com_module.record_incoming(sender_id, content)
+            reciepient.comm_module.record_incoming(sender_id, content)
             print(f"[Crew] Delivery Success: {sender_id} -> {reciepient_id}")
             msg_node_id = global_trace.add_node(
                 label=f"MSG: {sender_id} -> {reciepient_id}", 

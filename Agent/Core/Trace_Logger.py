@@ -9,8 +9,8 @@ class TraceLogger:
         self.nodes.append({"id": node_id, "label": label, "type": node_type})
         return node_id
     
-    def add_edge(self, source, target):
+    def add_edge(self, source, target, label=""):
         if source and target:
-            self.edges.append({"source": source, "target":target})
+            self.edges.append({"source": source, "label": label, "target":target})
 
 global_trace = TraceLogger()

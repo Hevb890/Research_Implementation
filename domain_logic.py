@@ -1,30 +1,37 @@
 from Agent.Core.HTN_Elements import Method, Capability, Operator
 
-# Capabilities
-def talk_logic(agent, lkb):
+# --- Logic Functions ---
+def talk_logic(agent, lkb, **kwargs):
+    # This triggers the Crew.dispatch_message inside Agent_Entity
+    return True 
+
+def update_sys(agent, lkb, **kwargs):
+    print(f"[{agent.ID}] System Update: Success")
     return True
 
-def update_sys(agent, lkb):
-    print(f"[{agent.ID}] Updating ERP System...")
-
-# Operators
+# --- Operators ---
 OPS = {
     "OP_TALK_TO_WAREHOUSE": Operator("OP_TALK_TO_WAREHOUSE", Capability("Comm", talk_logic, "LLM"), {"target_agent": "Warehouse_Bot"}),
     "OP_TALK_TO_SALES": Operator("OP_TALK_TO_SALES", Capability("Comm", talk_logic, "LLM"), {"target_agent": "Sales_Bot"}),
-    "OP_PROCESS_REFUND": Operator("OP_PROCESS_REFUND", Capability("Finance", update_sys, "Stripe")),
     "OP_RESERVE_STOCK": Operator("OP_RESERVE_STOCK", Capability("Inventory", update_sys, "SQL"))
 }
 
-# Methods
+# --- Methods ---
 METHODS = {
-    "HANDLE_ORDER": [
-        Method("Process_Standard", "HANDLE_ORDER", ["OP_RESERVE_STOCK"], 
-               lambda lkb: lkb.get_param("stock") > 0),
-        Method("Out_Of_Stock", "HANDLE_ORDER", ["OP_TALK_TO_WAREHOUSE"], 
-               lambda lkb: lkb.get_param("stock") <= 0)
+    "HANDLE_OUT_OF_STOCK": [
+        Method(
+            name="Request_Restock",
+            target_task="HANDLE_OUT_OF_STOCK",
+            subtasks=["OP_TALK_TO_WAREHOUSE"],
+            constraint_fn=lambda lkb: lkb.get_param("inventory") <= 0
+        )
     ],
-    "PROCESS_INCOMING_MESSAGE": [
-        Method("Confirm_Restock", "PROCESS_INCOMING_MESSAGE", ["OP_TALK_TO_SALES"], 
-               lambda lkb: True) 
+    "PROCESS_COORDINATION": [
+        Method(
+            name="Confirm_Shipment",
+            target_task="PROCESS_COORDINATION",
+            subtasks=["OP_RESERVE_STOCK", "OP_TALK_TO_SALES"],
+            constraint_fn=lambda lkb: True
+        )
     ]
 }

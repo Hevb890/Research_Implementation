@@ -46,10 +46,11 @@ class Agent:
         print(f"[{self.ID}] Executing Plan ({len(plan)} steps)...")
         for task in plan:
             node_id = global_trace.add_node(f"{self.ID}: {task.task_id}", "HTN_STEP")
+            print(f"DEBUG[{self.ID}: Created Node: {node_id}]")
             global_trace.add_edge(current_parent, node_id, "then")
             if "TALK" in task.task_id or "DELEGATE" is task.task_id:
                 target = task.params.get("target_agent")
-                msg = self.speak(target, self.lkb.get_status())
+                msg = self.speak(target)
                 msg_node = global_trace.add_node(f"Message to {target}", "COMMUNICATION")
                 global_trace.add_edge(node_id, msg_node, "triggers")
                 if self.crew:

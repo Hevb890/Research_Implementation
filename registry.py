@@ -29,7 +29,7 @@ def bootstrap_agents():
 
     # 3. Setup Subscriptions
     world.subscribe("inventory", sales_agent.observer.on_update_received)
-    sales_agent.observer.subscriptions["inventory"] = ("CHECK_RESTOCK", 1)
+    sales_agent.observer.subscriptions["inventory"] = ("HANDLE_OUT_OF_STOCK", 1)
     
     world.subscribe("order_placed", sales_agent.observer.on_update_received)
     sales_agent.observer.subscriptions["order_placed"] = ("HANDLE_ORDER", 2)
