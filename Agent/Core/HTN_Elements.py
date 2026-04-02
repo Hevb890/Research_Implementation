@@ -6,7 +6,6 @@ class Capability:
         self.target_module = target_module
 
     def invoke(self, agent, context, **kwargs):
-        # print(f"[{self.module_target}] Executing {self.name}...")
         return self.func(agent, context, **kwargs)
 
 class Operator:
