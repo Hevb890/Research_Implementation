@@ -34,5 +34,6 @@ class TriggeringModule:
                 global_trace.add_log("System", f"Error in TriggerWorker: {str(e)}.")
             finally:
                 with self.lock:
-                    self.active_tasks.remove(task_id)
-                self._task_queue.put()
+                    if task_id in self.active_tasks:
+                        self.active_tasks.remove(task_id)
+                self._task_queue.task_done()

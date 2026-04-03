@@ -20,5 +20,8 @@ class TraceLogger:
         timestamp = time.strftime("%H:%M:%S")
         self.logs.append({"timestamp": timestamp, "agent": agent_id, "text": message})
         if len(self.logs) > 50: self.logs.pop(0)
+    
+    def get_agent_logs(self, agent_id):
+        return[l for l in self.logs if l["agent"] == agent_id]
 
 global_trace = TraceLogger()
