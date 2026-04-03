@@ -1,5 +1,4 @@
 from google import genai
-from google.genai import types
 
 class CommunicationModule:
     """
@@ -38,11 +37,7 @@ class CommunicationModule:
             # Generate content using the new SDK patterns
             response = self.client.models.generate_content(
                 model=self.model_id,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.7,
-                    max_output_tokens=150
-                )
+                contents=prompt
             )
             
             generated_text = response.text

@@ -25,7 +25,7 @@ class TriggeringModule:
             priority, task_id, origin_node = self._task_queue.get()
             try:
                 global_trace.add_log(self.agent.ID, f"Starting decomposition for: {task_id}.")
-                plan = self.planner.plam([task_id])
+                plan = self.planner.plan([task_id])
                 if plan:
                     self.agent.execute_plan(plan, origin_node=origin_node)
                 else:
