@@ -30,13 +30,13 @@ test_methods = {
             name="Critical_Fraud_Response",
             target_task="HANDLE_FRAUD_ALERT",
             subtasks=["VOID_TRANSACTION", "SECURE_ACCOUNT"],
-            constraint_fn=lambda lkb: lkb.get("fraud_score") > 80
+            constraint_fn=lambda lkb: lkb.get_param("fraud_score") > 80
         ),
         Method(
             name="Suspicious_Activity_Review",
             target_task="HANDLE_FRAUD_ALERT",
             subtasks=["FLAG_FOR_REVIEW", "NOTIFY_USER"],
-            constraint_fn=lambda lkb: lkb.get("fraud_score") <= 80
+            constraint_fn=lambda lkb: lkb.get_param("fraud_score") <= 80
         )
     ],
     "SECURE_ACCOUNT": [
@@ -44,13 +44,13 @@ test_methods = {
             name="Total_Lockdown",
             target_task="SECURE_ACCOUNT",
             subtasks=["SUSPEND_ACCOUNT", "SEND_EMAIL_ALERT"],
-            constraint_fn=lambda lkb: lkb.get("user_status") != "VIP"
+            constraint_fn=lambda lkb: lkb.get_param("user_status") != "VIP"
         ),
         Method(
             name="VIP_Phone_Verification",
             target_task="SECURE_ACCOUNT",
             subtasks=["SEND_SMS_CHALLENGE"],
-            constraint_fn=lambda lkb: lkb.get("user_status") == "VIP"
+            constraint_fn=lambda lkb: lkb.get_param("user_status") == "VIP"
         )
     ],
     "NOTIFY_USER": [
@@ -95,7 +95,7 @@ agent_01.observer.on_update_received("fraud_score", 90)
 # Retrieve the logs to verify the hierarchy
 logs = global_trace.get_agent_logs("FRAUD_BOT_01")
 import time
-time.sleep(0.5) 
+time.sleep(2) 
 
 logs = global_trace.get_agent_logs("FRAUD_BOT_01")
 for entry in logs:

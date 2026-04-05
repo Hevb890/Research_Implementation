@@ -18,7 +18,7 @@ class Agent:
         self.outbox = {}
 
         # Initialize the HTN Solver with this agent's logic
-        self.planner = HTNSolver(methods, operators, lkb)
+        self.planner = HTNSolver(methods, operators, lkb, self.ID)
         self.trigger = TriggeringModule(self.planner, self)
         self.observer = Observer(self.ID, self.trigger, self.lkb, trigger_func)
         self.comm_module = CommunicationModule(api_key, model_id)
@@ -52,7 +52,6 @@ class Agent:
                 else:
                     print(f"[Error] {self.ID} is not connected to a Crew!")
             else:
-                print(f"[{self.ID}] Performing Action: {task.task_id}")
                 task.capability.invoke(self, self.lkb)
 
             current_parent = node_id
