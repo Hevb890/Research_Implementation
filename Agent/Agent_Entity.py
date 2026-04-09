@@ -14,8 +14,8 @@ class Agent:
         self.crew = None
 
         # Local conversation history
-        self.inbox = []
-        self.outbox = {}
+        # self.inbox = []
+        # self.outbox = {}
 
         # Initialize the HTN Solver with this agent's logic
         self.planner = HTNSolver(methods, operators, lkb, self.ID)
@@ -23,37 +23,93 @@ class Agent:
         self.observer = Observer(self.ID, self.trigger, self.lkb, trigger_func)
         self.comm_module = CommunicationModule(api_key, model_id)
 
-    def speak(self, recipient_id):
-        """Internal LLM Capability: Generates a message for another agent."""
+        self.current_high_level_task = None
+        self.is_waiting = False
+
+    def handle_incoming(self, sender_id, raw_message):
+        """
+        DECENTRALIZED ENTRY POINT:
+        Called by the Crew/Bus when a message is directed at this agent
+        """
+        global_trace.add_log(self.ID, f"Recieved message from {sender_id}")
+
         context = self.lkb.get_status()
-        return self.comm_module.generate_message(recipient_id, context, self)
+        interpretation = self.comm_module.interpret_incoming(self.ID, context, raw_message)
+
+        category = interpretation.get("category", "INFO")
+
+        if category == "RESPONSE":
+            corr_id = interpretation.get("corr_id")
+            val = interpretation.get("extracted_value")
+            
+            if corr_id in self.lkb.pending_requests:
+                target_param = self.lkb.pending_requests.pop(corr_id)
+                self.lkb.update_param(target_param, val)
+                global_trace.add_log(self.ID, f"Data recieved for {target_param}")
+
+                self.is_waiting = False
+                self.trigger._activate(self.current_high_level_task)
+
+        elif category == "DELEGATION":
+            new_task = interpretation.get("task_id")
+            if new_task:
+                global_trace.add_log(self.ID, f"Accepted delegated task: {new_task}")
+                self.trigger._activate(new_task)
+        else:
+            global_trace.add_log(self.ID, "Message logged as INFO (No trigger)")
+
+    def speak(self, reciepint_id, task_intent):
+        """
+        Interacts with CommModule to generate a message.
+        If the intent is a REQUEST, it manages the LKB Wait-State.
+        """
+        context = self.lkb.get_status()
+        msg_package = self.comm_module.generate_message(reciepint_id, context, self.ID, task_intent)
+        print(msg_package)
+        if msg_package.get("corr_id"):
+            param_name = task_intent.split(":")[-1] if ":" in task_intent else "external_data"
+            self.lkb.set_pending(msg_package["corr_id"], param_name)
+            self.is_waiting = True
+        
+        return msg_package.get("full_message", "PROTOCOL_ERROR")
     
     def execute_plan(self, plan, origin_node=None):
-        """Action Phase: Iterates through the HTN Plan."""
+        """
+        Action Phase: Executes the HTN Plan step-by-step
+        Will pause if a 'Wait State' is triggered by a TALK/REQUEST operator.
+        """
         if not plan:
-            global_trace.add_log(self.ID, "No agent plan to execute!")
+            global_trace.add_log(self.ID, "Plan is empty or completed")
             return
         current_parent = origin_node
 
-        global_trace.add_log(self.ID, f"Starting plan execution ({len(plan)} steps)")
+        if not self.is_waiting:
+            self.current_high_level_task = plan[0].task_id
+        
         for task in plan:
-            global_trace.add_log(self.ID, f"Executing Task {task.task_id}")
+            if self.is_waiting:
+                global_trace.add_log(self.ID, "Execution Paused: Waiting for Correlation Response.")
+                break
+
+            global_trace.add_log(self.ID, f"Executing: {task.task_id}")
             node_id = global_trace.add_node(f"{self.ID}: {task.task_id}", "HTN_STEP")
-            # print(f"DEBUG[{self.ID}: Created Node: {node_id}]")
             global_trace.add_edge(current_parent, node_id, "then")
-            if "TALK" in task.task_id or "DELEGATE" in task.task_id:
-                target = task.params.get("target_agent")
-                global_trace.add_log(self.ID, f"Communicating to {target}")
-                msg = self.speak(target)
+
+            if 'TALK' in task.task_id or 'DELEGATE' in task.task_id:
+                target = task.params.get("target_agent", "BROADCAST")
+                intent = task.params.get("intent", task.task_id)
+                msg_content = self.speak(target, intent)
+
                 msg_node = global_trace.add_node(f"Message to {target}", "COMMUNICATION")
-                global_trace.add_edge(node_id, msg_node, "triggers")
+                global_trace.add_edge(node_id, msg_node, "broadcasts")
+
                 if self.crew:
-                    self.crew.dispatch_message(self.ID, target, msg)
+                    self.crew.dispatch_message(self.ID, target, msg_content)
                 else:
-                    print(f"[Error] {self.ID} is not connected to a Crew!")
+                    global_trace.add_log(self.ID, f"Warning {self.ID} is isolated (No Crew Connection)")
             else:
                 task.capability.invoke(self, self.lkb)
-
             current_parent = node_id
+
 
     

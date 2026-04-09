@@ -36,3 +36,6 @@ class Observer:
 
     def is_subscribed(self, param_name):
         return param_name in self.subscriptions
+    
+    
+        
