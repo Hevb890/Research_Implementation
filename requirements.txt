@@ -4,3 +4,4 @@ uvicorn
 google-genai
 dotenv
 accelerate
+transformers
