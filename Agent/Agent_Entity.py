@@ -90,27 +90,35 @@ class Agent:
             if self.is_waiting:
                 global_trace.add_log(self.ID, "Execution Paused: Waiting for Correlation Response.")
                 break
+            # Adding Graph Construction Logic
+            is_primitive = task in self.planner.operators
 
-            global_trace.add_log(self.ID, f"Executing: {task.task_id}")
-            node_id = global_trace.add_node(f"{self.ID}: {task.task_id}", "HTN_STEP")
-            global_trace.add_edge(current_parent, node_id, "then")
-            print("Debugging")
+            node_id = global_trace.add_node(
+                label=f"{self.ID}: {task}",
+                node_type="Primitive" if is_primitive else "Compund"
+            )
+
+            if current_parent:
+                global_trace.add_edge(current_parent, node_id, label="decomposed using method")
+
+            global_trace.add_log(self.ID, f"Processing Task: {task.task_id}")
+            
             if 'TALK' in task.task_id or 'DELEGATE' in task.task_id:
-                print("Talkin Triggered")
                 target = task.params.get("target_agent", "BROADCAST")
                 intent = task.params.get("intent", task.task_id)
-                print(intent)
                 msg_content = self.speak(target, intent)
-                print(msg_content)
+        
                 msg_node = global_trace.add_node(f"Message to {target}", "COMMUNICATION")
-                global_trace.add_edge(node_id, msg_node, "broadcasts")
+                global_trace.add_edge(node_id, msg_node, label="sends_nl")
 
                 if self.crew:
                     self.crew.dispatch_message(self.ID, target, msg_content)
-                else:
-                    global_trace.add_log(self.ID, f"Warning {self.ID} is isolated (No Crew Connection)")
-            else:
+            elif is_primitive:
                 task.capability.invoke(self, self.lkb)
+            
+            else:
+                global_trace.add_log(self.ID, f"Compund Task {task.task_id} decomposed")
+
             current_parent = node_id
 
 
