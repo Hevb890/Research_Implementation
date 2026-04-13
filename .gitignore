@@ -1,0 +1,12 @@
+# Ignore entire directories (use a trailing slash)
+__pycache__/
+.ipynb_checkpoints/
+venv/
+.vscode/
+Data_For_Finetuning/
+agent_brain_local/
+
+
+#Ignore These Files
+.env
+label_map.json
