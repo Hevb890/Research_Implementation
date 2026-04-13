@@ -1,14 +1,13 @@
 from Agent.Core.Universal_Solver import HTNSolver
 from Agent.Core.Triggering_Module import TriggeringModule
 from Agent.Core.Observer_Module import Observer
-from Agent.Modules.Communication_Module import  CommunicationModule
 from Agent.Core.Trace_Logger import global_trace
 from google import genai
 
 
     
 class Agent:
-    def __init__(self, ID, api_key, model_id, lkb, methods, operators, trigger_func):
+    def __init__(self, ID, lkb, methods, operators, trigger_func, comm_module):
         self.ID = ID
         self.lkb = lkb
         self.crew = None
@@ -21,7 +20,7 @@ class Agent:
         self.planner = HTNSolver(methods, operators, lkb, self.ID)
         self.trigger = TriggeringModule(self.planner, self)
         self.observer = Observer(self.ID, self.trigger, self.lkb, trigger_func)
-        self.comm_module = CommunicationModule(api_key, model_id)
+        self.comm_module = comm_module
 
         self.current_high_level_task = None
         self.is_waiting = False
@@ -63,6 +62,7 @@ class Agent:
         Interacts with CommModule to generate a message.
         If the intent is a REQUEST, it manages the LKB Wait-State.
         """
+        print("Triggering Speak")
         context = self.lkb.get_status()
         msg_package = self.comm_module.generate_message(reciepint_id, context, self.ID, task_intent)
         print(msg_package)
@@ -94,12 +94,14 @@ class Agent:
             global_trace.add_log(self.ID, f"Executing: {task.task_id}")
             node_id = global_trace.add_node(f"{self.ID}: {task.task_id}", "HTN_STEP")
             global_trace.add_edge(current_parent, node_id, "then")
-
+            print("Debugging")
             if 'TALK' in task.task_id or 'DELEGATE' in task.task_id:
+                print("Talkin Triggered")
                 target = task.params.get("target_agent", "BROADCAST")
                 intent = task.params.get("intent", task.task_id)
+                print(intent)
                 msg_content = self.speak(target, intent)
-
+                print(msg_content)
                 msg_node = global_trace.add_node(f"Message to {target}", "COMMUNICATION")
                 global_trace.add_edge(node_id, msg_node, "broadcasts")
 
