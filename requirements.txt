@@ -3,3 +3,4 @@ pydantic
 uvicorn
 google-genai
 dotenv
+accelerate
