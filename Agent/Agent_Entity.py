@@ -25,37 +25,7 @@ class Agent:
         self.current_high_level_task = None
         self.is_waiting = False
 
-    def handle_incoming(self, sender_id, raw_message, entry_node=None):
-        """
-        DECENTRALIZED ENTRY POINT:
-        Called by the Crew/Bus when a message is directed at this agent
-        """
-        global_trace.add_log(self.ID, f"Recieved message from {sender_id}")
-
-        context = self.lkb.get_status()
-        interpretation = self.comm_module.interpret_incoming(self.ID, context, raw_message)
-
-        category = interpretation.get("category", "INFO")
-
-        if category == "RESPONSE":
-            corr_id = interpretation.get("corr_id")
-            val = interpretation.get("extracted_value")
-            
-            if corr_id in self.lkb.pending_requests:
-                target_param = self.lkb.pending_requests.pop(corr_id)
-                self.lkb.update_param(target_param, val)
-                global_trace.add_log(self.ID, f"Data recieved for {target_param}")
-
-                self.is_waiting = False
-                self.trigger._activate(self.current_high_level_task)
-
-        elif category == "DELEGATION":
-            new_task = interpretation.get("task_id")
-            if new_task:
-                global_trace.add_log(self.ID, f"Accepted delegated task: {new_task}")
-                self.trigger._activate(new_task)
-        else:
-            global_trace.add_log(self.ID, "Message logged as INFO (No trigger)")
+    
 
     def speak(self, reciepint_id, task_intent):
         """
@@ -71,42 +41,20 @@ class Agent:
         
         return msg_package.get("full_message", "PROTOCOL_ERROR")
     
-    # def execute_plan(self, plan, origin_node=None):
-    #     """
-    #     Action Phase: Executes the HTN Plan step-by-step
-    #     Will pause if a 'Wait State' is triggered by a TALK/REQUEST operator.
-    #     """
-    #     if not plan:
-    #         global_trace.add_log(self.ID, "Plan is empty or completed")
-    #         return
-    #     current_parent = origin_node
 
-    #     for task in plan:
-    #         if self.is_waiting:
-    #             global_trace.add
+    def accept_remote_planning(self, sender_id, nl_message, bridge_node_id):
+            """
+            The entry point for Phase 1 (Planning).
+            Converts NL into a Task and stitches it into the Global Graph.
+            """
+            # 1. Interpret NL into a Task ID via LLM
+            context = self.lkb.get_status()
+            interpretation = self.comm_module.interpret_incoming(self.ID, context, nl_message)
+            target_task = interpretation.get("task_id")
 
-    #         if current_parent:
-    #             global_trace.add_edge(current_parent, node_id, label="decomposed using method")
-
-    #         global_trace.add_log(self.ID, f"Processing Task: {task.task_id}")
-            
-    #         if 'TALK' in task.task_id or 'DELEGATE' in task.task_id:
-    #             target = task.params.get("target_agent", "BROADCAST")
-    #             intent = task.params.get("intent", task.task_id)
-    #             msg_content = self.speak(target, intent)
-        
-    #             msg_node = global_trace.add_node(f"Message to {target}", "COMMUNICATION")
-    #             global_trace.add_edge(node_id, msg_node, label="sends_nl")
-
-    #             if self.crew:
-    #                 self.crew.dispatch_message(self.ID, target, msg_content)
-    #         elif is_primitive:
-    #             task.capability.invoke(self, self.lkb)
-            
-    #         else:
-    #             global_trace.add_log(self.ID, f"Compund Task {task.task_id} decomposed")
-
-    #         current_parent = node_id
-
-
-    
+            if target_task:
+                global_trace.add_log(self.ID, f"Planning for interpreted task: {target_task}")
+                
+                # 2. Trigger the local solver. 
+                # This 'stitches' Agent B's tree onto Agent A's bridge_node_id.
+                self.planner.plan([target_task], parent_node_id=bridge_node_id)

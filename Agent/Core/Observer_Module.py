@@ -1,3 +1,4 @@
+import uuid
 from Agent.Core.Trace_Logger import global_trace
 
 class Observer:
@@ -10,32 +11,42 @@ class Observer:
         self.subscriptions = {}
 
     def on_update_received(self, var_name, new_value):
-        """The callback function registered in the World Model."""
-        # 1. Update the private LKB first
+        """
+        The entry point for Environment-Driven Planning.
+        """
+        # 1. Update the Local Knowledge Base
         self.lkb.update_param(var_name, new_value)
         
-        # 2. Check if this variable is something agent trak
+        # 2. Check if the agent is monitoring this variable
         if var_name in self.subscriptions:
             task_id, priority = self.subscriptions[var_name]
 
-            # 3. Triggering Condition Check
+            # 3. Evaluate the Triggering Condition
             is_triggered = False
             if self.conditional_function:
                 is_triggered = self.conditional_function(var_name, new_value)
             
             if is_triggered:
-                # Add node to graph for visual tracing
-                origin_id = global_trace.add_node(
-                    label=f"Event: {var_name} set to {new_value}", 
+                # RESEARCH LOGIC: Create the starting point of the graph trace
+                # This shows the plan was 'Born' from an environmental event.
+                event_node_id = f"EVENT_{var_name}_{uuid.uuid4().hex[:4]}"
+                
+                global_trace.add_node(
+                    node_id=event_node_id,
+                    label=f"ENV_CHANGE: {var_name}={new_value}", 
+                    agent_id=self.agent_id,
                     node_type="ENVIRONMENT"
                 )
-                global_trace.add_log(self.agent_id, f"Observed {var_name}={new_value}. Triggering {task_id}")
-                self.triggering_module._activate(task_id, priority, origin_node=origin_id)
-            else:
-                global_trace.add_log(self.agent_id, f"Observed {var_name}={new_value}. But No Triggering Condition are met.")
+                
+                global_trace.add_log(self.agent_id, f"Observation triggered planning for {task_id}")
 
-    def is_subscribed(self, param_name):
-        return param_name in self.subscriptions
-    
-    
-        
+                # 4. Trigger the Planning Phase
+                # We pass event_node_id as the origin_node so the HTN tree 
+                # attaches to this environmental event.
+                self.triggering_module._activate(task_id, priority, origin_node=event_node_id)
+            else:
+                global_trace.add_log(self.agent_id, f"Observation {var_name} updated, but planning constraints not met.")
+
+    def subscribe(self, var_name, task_id, priority=10):
+        """Helper to register interests."""
+        self.subscriptions[var_name] = (task_id, priority)

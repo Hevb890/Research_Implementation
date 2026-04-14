@@ -61,7 +61,7 @@ class HTNSolver:
                     global_trace.add_edge(current_node_id, bridge_node_id, label=f"Message to agent -> {target_agent}")
 
                     if self.agent_ref.crew:
-                        self.agent_ref.crew.request_remote_plan(
+                        self.agent_ref.crew.relay_planning_request(
                             sender_id=self.agent_id,
                             target_agent=target_agent,
                             nl_message=msg_content,
