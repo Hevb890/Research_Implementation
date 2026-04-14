@@ -7,7 +7,7 @@ class TriggeringModule:
         # Tracking active tasks is still useful to prevent infinite planning loops
         self.active_tasks = set() 
 
-    def _activate(self, task_id, origin_node=None):
+    def _activate(self, task_id, origin_node):
         """
         SYNCHRONOUS ENTRY POINT:
         Starts the planning process for a specific High-Level Task.

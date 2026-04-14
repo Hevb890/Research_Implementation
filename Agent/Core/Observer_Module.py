@@ -29,10 +29,8 @@ class Observer:
             if is_triggered:
                 # RESEARCH LOGIC: Create the starting point of the graph trace
                 # This shows the plan was 'Born' from an environmental event.
-                event_node_id = f"EVENT_{var_name}_{uuid.uuid4().hex[:4]}"
                 
-                global_trace.add_node(
-                    node_id=event_node_id,
+                event_node_id = global_trace.add_node(
                     label=f"ENV_CHANGE: {var_name}={new_value}", 
                     agent_id=self.agent_id,
                     node_type="ENVIRONMENT"
@@ -43,7 +41,7 @@ class Observer:
                 # 4. Trigger the Planning Phase
                 # We pass event_node_id as the origin_node so the HTN tree 
                 # attaches to this environmental event.
-                self.triggering_module._activate(task_id, priority, origin_node=event_node_id)
+                self.triggering_module._activate(task_id, event_node_id)
             else:
                 global_trace.add_log(self.agent_id, f"Observation {var_name} updated, but planning constraints not met.")
 

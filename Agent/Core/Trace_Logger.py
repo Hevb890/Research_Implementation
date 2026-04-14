@@ -13,7 +13,7 @@ class TraceLogger:
         return node_id
     
     def add_edge(self, source, target, label) -> None:
-        self.graph.add_edge(source, target, label)
+        self.graph.add_edge(source, target, label=label)
 
     def add_log(self, agent_id, message) -> None:
         timestamp = time.strftime("%H:%M:%S")

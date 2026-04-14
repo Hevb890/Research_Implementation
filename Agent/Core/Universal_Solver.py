@@ -20,12 +20,18 @@ class HTNSolver:
         # Check whether the Primitive or Compond
 
         is_primitive = current_task in self.operators
+        is_compound = current_task in self.methods
+
+        if not is_primitive and not is_compound:
+            global_trace.add_log(self.agent_id, f"CRITICAL FAILURE: Task '{current_task}' is not defined in Methods or Operators.")
+            return None
+        
         current_node_id = global_trace.add_node(
             label=current_task,
             agent_id=self.agent_id,
             node_type="Primitive" if is_primitive else "Compound"
         )
-
+        print(current_node_id)
         # 1. Try to decompose as a Compound Task (Method)
         if current_task in self.methods:
             global_trace.add_log(self.agent_id, f"Identified method for task decomposition")
@@ -33,10 +39,13 @@ class HTNSolver:
                 # Call the executable constraint function
                 if method.constraint_fn(self.lkb):
                     global_trace.add_log(self.agent_id, f"Decomposing {current_task} using {method.name}")
-
+                
                     # Adding Edge to the Subtasks
                     if parent_node_id:
-                        global_trace.add_edge(parent_node_id, current_node_id, label=method.name)
+                        try:
+                            global_trace.add_edge(parent_node_id, current_node_id, label=method.name)
+                        except Exception as e:
+                            global_trace.add_log("SYSTEM", f"GRAPH ERROR: {e}")
 
                     sub_plan = self.plan(method.subtasks, parent_node_id=current_node_id)
                     if sub_plan is not None:
@@ -63,7 +72,7 @@ class HTNSolver:
                     if self.agent_ref.crew:
                         self.agent_ref.crew.relay_planning_request(
                             sender_id=self.agent_id,
-                            target_agent=target_agent,
+                            recipient_id=target_agent,
                             nl_message=msg_content,
                             source_node = bridge_node_id
                         )

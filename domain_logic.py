@@ -28,7 +28,7 @@ cap_db = Capability("UserDatabase", lambda a, c, **k: True, "AuthModule")
 test_operators_01 = {
     "VOID_TRANSACTION": Operator("VOID_TRANSACTION", cap_db),
     "SUSPEND_ACCOUNT": Operator("SUSPEND_ACCOUNT", cap_db),
-    # Crucial: target_agent must match Agent 02's ID
+    "SEND_SMS": Operator("SEND_SMS", cap_db), # ADD THIS
     "REQUEST_USER_DATA": Operator("TALK:REQUEST:has_phone", cap_comm, {"target_agent": "DATA_BOT_02"})
 }
 
@@ -63,7 +63,8 @@ agent_01.observer.subscriptions = {
 lkb_02 = LocalKnowledgeBase("DATA_BOT_02", {"user_101_phone": True})
 
 data_operators = {
-    "NOTIFY_DELAY": Operator("NOTIFY_DELAY", cap_db)
+    "NOTIFY_DELAY": Operator("NOTIFY_DELAY", cap_db),
+    "HANDLE_RETURN": Operator("HANDLE_RETURN", cap_db) 
 }
 
 data_methods = {
