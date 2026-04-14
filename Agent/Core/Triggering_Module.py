@@ -27,7 +27,7 @@ class TriggeringModule:
                 global_trace.add_log(self.agent.ID, f"Starting decomposition for: {task_id}.")
                 plan = self.planner.plan([task_id])
                 if plan:
-                    self.agent.execute_plan(plan, origin_node=origin_node)
+                    self.agent.generate_plan(plan, origin_node=origin_node)
                 else:
                     global_trace.add_log(self.agent.ID, f"Failed to generate plan for {task_id}.")
             except Exception as e:

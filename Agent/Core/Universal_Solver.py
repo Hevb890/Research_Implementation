@@ -7,7 +7,7 @@ class HTNSolver:
         self.lkb = lkb       
         self.agent_id = agent_id               
 
-    def plan(self, tasks):
+    def plan(self, tasks, parent_node_id=None):
         # Base case: No more tasks to decompose
         if not tasks:
             return []
@@ -16,6 +16,15 @@ class HTNSolver:
         global_trace.add_log(self.agent_id,f"Processing Current Task - > {current_task}")
         remaining_tasks = tasks[1:]
 
+        # Check whether the Primitive or Compond
+
+        is_primitive = current_task in self.operators
+        current_node_id = global_trace.add_node(
+            label=current_task,
+            agent_id=self.agent_id,
+            node_type="Primitive" if is_primitive else "Compound"
+        )
+
         # 1. Try to decompose as a Compound Task (Method)
         if current_task in self.methods:
             global_trace.add_log(self.agent_id, f"Identified method for task decomposition")
@@ -23,16 +32,29 @@ class HTNSolver:
                 # Call the executable constraint function
                 if method.constraint_fn(self.lkb):
                     global_trace.add_log(self.agent_id, f"Decomposing {current_task} using {method.name}")
-                    sub_plan = self.plan(method.subtasks + remaining_tasks)
+
+                    # Adding Edge to the Subtasks
+                    if parent_node_id:
+                        global_trace.add_edge(parent_node_id, current_node_id, label=method.name)
+
+                    sub_plan = self.plan(method.subtasks, parent_node_id=current_node_id)
                     if sub_plan is not None:
-                        return sub_plan
-        
+                        remaining_plan_part = self.plan(remaining_tasks, parent_node_id=parent_node_id)
+                        if remaining_plan_part is not None:
+                            return sub_plan + remaining_plan_part
+                else:
+                    global_trace.add_log(self.agent_id, f"Method {method.name} failed constraints for {current_task}")
+
         # 2. Try to resolve as a Primitive Task (Operator)
         if current_task in self.operators:
             op = self.operators[current_task]
+
+            if parent_node_id:
+                global_trace.add_edge(parent_node_id, current_node_id, label="Atomic Step")
+
             global_trace.add_log(self.agent_id, f"Resolved primitive task: {current_task}")
             # Recursively solve the rest of the stack
-            sub_plan = self.plan(remaining_tasks)
+            sub_plan = self.plan(remaining_tasks, parent_node_id=parent_node_id)
             if sub_plan is not None:
                 return [op] + sub_plan
         
