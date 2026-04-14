@@ -5,3 +5,4 @@ google-genai
 dotenv
 accelerate
 transformers
+networkx

@@ -1,20 +1,19 @@
 import uuid
 import time
+import networkx as nx
 
 class TraceLogger:
     def __init__(self):
-        self.nodes = []
-        self.edges = []
+        self.graph = nx.DiGraph()
         self.logs = []
     
-    def add_node(self, label, node_type):
+    def add_node(self, label, agent_id, node_type):
         node_id = str(uuid.uuid4())[:8]
-        self.nodes.append({"id": node_id, "label": label, "type": node_type})
+        self.graph.add_node(node_id, label=label, agent=agent_id, type=node_type)
         return node_id
     
-    def add_edge(self, source, target, label="") -> None:
-        if source and target:
-            self.edges.append({"source": source, "label": label, "target":target})
+    def add_edge(self, source, target, label) -> None:
+        self.graph.add_edge(source, target, label)
 
     def add_log(self, agent_id, message) -> None:
         timestamp = time.strftime("%H:%M:%S")
