@@ -1,10 +1,9 @@
-import time
-import os
-# Import your new local class (assuming it's in a file named Local_Comm.py)
+# import time
+# import os
 from Agent.Modules.Communication_Module import CommunicationModule 
 from Agent.Core.HTN_Elements import Capability, Method, Operator
 from Agent.Agent_Entity import Agent
-from Agent.Core.Trace_Logger import global_trace
+# from Agent.Core.Trace_Logger import global_trace
 from Agent.Modules.Local_Knowledge import LocalKnowledgeBase
 from Agent.Agent_Crew import AgentCrew
 

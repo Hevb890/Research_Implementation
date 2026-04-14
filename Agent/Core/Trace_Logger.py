@@ -6,6 +6,10 @@ class TraceLogger:
     def __init__(self):
         self.graph = nx.DiGraph()
         self.logs = []
+
+    def clear_all(self):
+        self.logs = []
+        self.graph = nx.DiGraph()
     
     def add_node(self, label, agent_id, node_type):
         node_id = str(uuid.uuid4())[:8]

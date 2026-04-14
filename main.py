@@ -2,7 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from Agent.Core.Trace_Logger import global_trace
-from domain_logic import agent_01
+from domain_logic import *
+import time
 
 app = FastAPI()
 
@@ -21,8 +22,9 @@ class EnvUpdate(BaseModel):
 @app.post("/update-env")
 async def update_env(data: EnvUpdate):
     # This calls your Observer's update received method!
+    global_trace.clear_all()
     _ = agent_01.observer.on_update_received(data.var_name, data.value)
-    print(global_trace.get_all_logs())
+    print(global_trace.get_graph_json())
     return {
         "status": "simulation_complete",
         "logs": global_trace.get_all_logs(),
