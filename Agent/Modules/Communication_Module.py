@@ -1,7 +1,6 @@
 import json
 import uuid
 from transformers import pipeline, GenerationConfig
-import torch
 
 class CommunicationModule:
     def __init__(self, model_path="./agent_brain_local"):

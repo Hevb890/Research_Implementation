@@ -25,7 +25,7 @@ class Agent:
         self.current_high_level_task = None
         self.is_waiting = False
 
-    def handle_incoming(self, sender_id, raw_message):
+    def handle_incoming(self, sender_id, raw_message, entry_node=None):
         """
         DECENTRALIZED ENTRY POINT:
         Called by the Crew/Bus when a message is directed at this agent
