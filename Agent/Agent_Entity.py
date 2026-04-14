@@ -17,7 +17,7 @@ class Agent:
         # self.outbox = {}
 
         # Initialize the HTN Solver with this agent's logic
-        self.planner = HTNSolver(methods, operators, lkb, self.ID)
+        self.planner = HTNSolver(methods, operators, lkb, self.ID, self)
         self.trigger = TriggeringModule(self.planner, self)
         self.observer = Observer(self.ID, self.trigger, self.lkb, trigger_func)
         self.comm_module = comm_module
@@ -51,7 +51,7 @@ class Agent:
             context = self.lkb.get_status()
             interpretation = self.comm_module.interpret_incoming(self.ID, context, nl_message)
             target_task = interpretation.get("task_id")
-
+            print(target_task)
             if target_task:
                 global_trace.add_log(self.ID, f"Planning for interpreted task: {target_task}")
                 

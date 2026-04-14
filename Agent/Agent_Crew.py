@@ -8,7 +8,6 @@ class AgentCrew:
         self.agents[agent.ID] = agent
         # Connect the agent to the crew so it can speak back
         agent.crew = self
-        print(f"[Crew] Agent {agent.ID} is now online.")
 
     def relay_planning_request(self, sender_id, recipient_id, nl_message, source_node_id):
         """

@@ -34,9 +34,9 @@ class CommunicationModule:
             prompt,
             generation_config=self.gen_config
         )
-        print(output)
+        
         generated_text = output[0]['generated_text'].split('Agent Message:')[-1].strip()
-        print(generated_text)
+        
         return{
             "full_message": generated_text,
             "intent":task_intent

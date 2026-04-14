@@ -1,7 +1,7 @@
 from Agent.Core.Trace_Logger import global_trace
 
 class HTNSolver:
-    def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref=None):
+    def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref):
         self.methods = domain_methods      
         self.operators = operator_registry  
         self.lkb = lkb       
@@ -31,7 +31,7 @@ class HTNSolver:
             agent_id=self.agent_id,
             node_type="Primitive" if is_primitive else "Compound"
         )
-        print(current_node_id)
+
         # 1. Try to decompose as a Compound Task (Method)
         if current_task in self.methods:
             global_trace.add_log(self.agent_id, f"Identified method for task decomposition")
@@ -58,9 +58,9 @@ class HTNSolver:
         # 2. Try to resolve as a Primitive Task (Operator)
         if current_task in self.operators:
             op = self.operators[current_task]
-
+            
             # Logic for cross-agent graph construction
-            if 'TALK' in current_task or 'DELEGATE' in current_task:
+            if 'REQUEST' in current_task or 'DELEGATE' in current_task:
                 target_agent = op.params.get("target_agent", 'BROADCAST')
                 intent = op.params.get("intent", current_task)
                 msg_content = self.agent_ref.speak(target_agent, intent)
@@ -68,13 +68,13 @@ class HTNSolver:
                 if target_agent != 'BROADCAST' and self.agent_ref and self.agent_ref.crew:
                     bridge_node_id = global_trace.add_node(f"Message: {intent}", target_agent, "COMMUNICATION")
                     global_trace.add_edge(current_node_id, bridge_node_id, label=f"Message to agent -> {target_agent}")
-
+                    
                     if self.agent_ref.crew:
                         self.agent_ref.crew.relay_planning_request(
                             sender_id=self.agent_id,
                             recipient_id=target_agent,
                             nl_message=msg_content,
-                            source_node = bridge_node_id
+                            source_node_id = bridge_node_id
                         )
 
             if parent_node_id:
