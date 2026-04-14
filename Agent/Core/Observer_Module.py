@@ -42,8 +42,14 @@ class Observer:
                 # We pass event_node_id as the origin_node so the HTN tree 
                 # attaches to this environmental event.
                 self.triggering_module._activate(task_id, event_node_id)
+                return {
+                    "message": "Success"
+                }
             else:
                 global_trace.add_log(self.agent_id, f"Observation {var_name} updated, but planning constraints not met.")
+                return {
+                    "message": "Error"
+                }
 
     def subscribe(self, var_name, task_id, priority=10):
         """Helper to register interests."""

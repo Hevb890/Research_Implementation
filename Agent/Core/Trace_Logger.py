@@ -22,5 +22,33 @@ class TraceLogger:
     
     def get_agent_logs(self, agent_id):
         return[l for l in self.logs if l["agent"] == agent_id]
+    
+    def get_all_logs(self):
+        return self.logs
+    
+    def get_graph_json(self):
+        """Converts NetworkX graph to a JSON format for the PreviewBox."""
+        nodes = []
+        for node_id, data in self.graph.nodes(data=True):
+            nodes.append({
+                "data": {
+                    "id": str(node_id),
+                    "label": data.get("label", str(node_id)),
+                    "agent": data.get("agent_id", "Unknown"),
+                    "type": data.get("node_type", "Task")
+                }
+            })
+            
+        edges = []
+        for u, v, data in self.graph.edges(data=True):
+            edges.append({
+                "data": {
+                    "source": str(u),
+                    "target": str(v),
+                    "label": data.get("label", "")
+                }
+            })
+            
+        return {"nodes": nodes, "edges": edges}
 
 global_trace = TraceLogger()

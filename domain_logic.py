@@ -87,20 +87,20 @@ my_crew = AgentCrew()
 my_crew.add_agent(agent_01)
 my_crew.add_agent(agent_02)
 
-print("--- STARTING LOCAL MAS SIMULATION ---")
-# Trigger the fraud event
-agent_01.observer.on_update_received("fraud_score", 95)
+# print("--- STARTING LOCAL MAS SIMULATION ---")
+# # Trigger the fraud event
+# agent_01.observer.on_update_received("fraud_score", 95)
 
-# Give the local models time to process (Phi-3 is slower than BERT)
-time.sleep(5)
+# # Give the local models time to process (Phi-3 is slower than BERT)
+# time.sleep(5)
 
-# --- 5. LOG ANALYSIS ---
-def print_logs(agent_id):
-    print(f"\n--- {agent_id} ACTIVITY ---")
-    for entry in global_trace.get_agent_logs(agent_id):
-        print(f"[{entry['timestamp']}] {entry['text']}")
+# # --- 5. LOG ANALYSIS ---
+# def print_logs(agent_id):
+#     print(f"\n--- {agent_id} ACTIVITY ---")
+#     for entry in global_trace.get_agent_logs(agent_id):
+#         print(f"[{entry['timestamp']}] {entry['text']}")
 
-print_logs("FRAUD_BOT_01")
+# print_logs("FRAUD_BOT_01")
 
-time.sleep(10)
-print_logs("DATA_BOT_02")
+# time.sleep(10)
+# print_logs("DATA_BOT_02")
