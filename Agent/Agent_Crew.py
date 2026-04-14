@@ -9,6 +9,19 @@ class AgentCrew:
         # Connect the agent to the crew so it can speak back
         agent.crew = self
         print(f"[Crew] Agent {agent.ID} is now online.")
+
+    def request_remote_plan(self, sender_id, reciepient_id, nl_message, source_node_id):
+        if reciepient_id in self.agents:
+            target_agent = self.agents[reciepient_id]
+
+            if target_agent:
+                context = target_agent.lkb.get_status()
+                interpretation = target_agent.comm_module.interpret_incoming(
+                    target_agent.ID, context, nl_message
+                )
+
+                derived_task = interpretation.get("task_id")
+                target_agent.planner.plan([derived_task], parent_node_id=source_node_id)
     
     def dispatch_message(self, sender_id, recipient_id, content, parent_node_id=None):
         """

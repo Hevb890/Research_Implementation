@@ -71,48 +71,42 @@ class Agent:
         
         return msg_package.get("full_message", "PROTOCOL_ERROR")
     
-    def generate_plan(self, plan, origin_node=None):
-        """
-        Action Phase: Executes the HTN Plan step-by-step
-        Will pause if a 'Wait State' is triggered by a TALK/REQUEST operator.
-        """
-        if not plan:
-            global_trace.add_log(self.ID, "Plan is empty or completed")
-            return
-        current_parent = origin_node
+    # def execute_plan(self, plan, origin_node=None):
+    #     """
+    #     Action Phase: Executes the HTN Plan step-by-step
+    #     Will pause if a 'Wait State' is triggered by a TALK/REQUEST operator.
+    #     """
+    #     if not plan:
+    #         global_trace.add_log(self.ID, "Plan is empty or completed")
+    #         return
+    #     current_parent = origin_node
 
-        for task in plan:
-            # Adding Graph Construction Logic
-            is_primitive = task in self.planner.operators
+    #     for task in plan:
+    #         if self.is_waiting:
+    #             global_trace.add
 
-            node_id = global_trace.add_node(
-                label=f"{task}",
-                agent_id=f"{self.ID}",
-                node_type="Primitive" if is_primitive else "Compund"
-            )
+    #         if current_parent:
+    #             global_trace.add_edge(current_parent, node_id, label="decomposed using method")
 
-            if current_parent:
-                global_trace.add_edge(current_parent, node_id, label="decomposed using method")
-
-            global_trace.add_log(self.ID, f"Processing Task: {task.task_id}")
+    #         global_trace.add_log(self.ID, f"Processing Task: {task.task_id}")
             
-            if 'TALK' in task.task_id or 'DELEGATE' in task.task_id:
-                target = task.params.get("target_agent", "BROADCAST")
-                intent = task.params.get("intent", task.task_id)
-                msg_content = self.speak(target, intent)
+    #         if 'TALK' in task.task_id or 'DELEGATE' in task.task_id:
+    #             target = task.params.get("target_agent", "BROADCAST")
+    #             intent = task.params.get("intent", task.task_id)
+    #             msg_content = self.speak(target, intent)
         
-                msg_node = global_trace.add_node(f"Message to {target}", "COMMUNICATION")
-                global_trace.add_edge(node_id, msg_node, label="sends_nl")
+    #             msg_node = global_trace.add_node(f"Message to {target}", "COMMUNICATION")
+    #             global_trace.add_edge(node_id, msg_node, label="sends_nl")
 
-                if self.crew:
-                    self.crew.dispatch_message(self.ID, target, msg_content)
-            elif is_primitive:
-                task.capability.invoke(self, self.lkb)
+    #             if self.crew:
+    #                 self.crew.dispatch_message(self.ID, target, msg_content)
+    #         elif is_primitive:
+    #             task.capability.invoke(self, self.lkb)
             
-            else:
-                global_trace.add_log(self.ID, f"Compund Task {task.task_id} decomposed")
+    #         else:
+    #             global_trace.add_log(self.ID, f"Compund Task {task.task_id} decomposed")
 
-            current_parent = node_id
+    #         current_parent = node_id
 
 
     
