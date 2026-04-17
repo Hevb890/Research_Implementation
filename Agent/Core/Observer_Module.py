@@ -39,8 +39,6 @@ class Observer:
                 global_trace.add_log(self.agent_id, f"Observation triggered planning for {task_id}")
 
                 # 4. Trigger the Planning Phase
-                # We pass event_node_id as the origin_node so the HTN tree 
-                # attaches to this environmental event.
                 self.triggering_module._activate(task_id, event_node_id)
                 return {
                     "message": "Success"

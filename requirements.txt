@@ -6,3 +6,4 @@ dotenv
 accelerate
 transformers
 networkx
+chromadb

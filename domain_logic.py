@@ -34,14 +34,22 @@ test_operators_01 = {
 # Methods (Simplified for clarity)
 test_methods_01 = {
     "HANDLE_FRAUD": [
-        Method("Critical_Response", "HANDLE_FRAUD", ["VOID_TRANSACTION", "NOTIFY_USER"], 
-               lambda lkb: lkb.get_param("fraud_score") > 80)
+        Method(
+            "Critical_Response", 
+            "HANDLE_FRAUD", 
+            ["VOID_TRANSACTION", "NOTIFY_USER"], 
+            lambda lkb: lkb.get_param("fraud_score") > 80,
+            sop="High-level fraud mitigation protocol involving transaction termination and user alerting."
+        )
     ],
     "NOTIFY_USER": [
-        Method("Direct_SMS", "NOTIFY_USER", ["SEND_SMS"], lambda lkb: lkb.get_param("has_phone") == True),
-        # This triggers the BERT/Phi-3 communication loop
-        Method("Delegate_Query", "NOTIFY_USER", ["REQUEST_USER_DATA"], 
-               lambda lkb: lkb.get_param("has_phone") is None)
+        Method(
+            "Delegate_Query", 
+            "NOTIFY_USER", 
+            ["REQUEST_USER_DATA"], 
+            lambda lkb: lkb.get_param("has_phone") is None,
+            sop="Protocol to request external contact data when internal records are missing."
+        )
     ]
 }
 
@@ -68,7 +76,13 @@ data_operators = {
 
 data_methods = {
     "has_phone": [
-        Method("DB_Query", "has_phone", ["HANDLE_RETURN"], lambda lkb: True)
+        Method(
+            "DB_Query", 
+            "has_phone", 
+            ["HANDLE_RETURN"], 
+            lambda lkb: True,
+            sop="A secure database lookup task to verify if a valid phone number exists for the current user."
+        )
     ]
 }
 

@@ -17,11 +17,12 @@ class Operator:
 
 class Method:
     """A compound task that breaks down into subtasks."""
-    def __init__(self, name, target_task, subtasks, constraint_fn):
+    def __init__(self, name, target_task, subtasks, constraint_fn, sop):
         self.name = name
         self.target_task = target_task
         self.subtasks = subtasks # List of task_id strings
         self.constraint_fn = constraint_fn # Executable logic
+        self.sop = sop
 
 
 
