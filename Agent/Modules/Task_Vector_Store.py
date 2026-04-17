@@ -1,10 +1,11 @@
 import chromadb
-from chromadb.utils.embedding_functions import DefaultEmbeddingFunctions
+from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+
 
 class TaskVectorStore:
     def __init__(self):
         self.client = chromadb.PersistentClient(path="./Vector_DB")
-        self.embedding_function = DefaultEmbeddingFunctions()
+        self.embedding_function = DefaultEmbeddingFunction()
     
     def initialize_agent_repo(self, agent):
         collection_name = f"repo_{agent.ID}"
@@ -18,9 +19,12 @@ class TaskVectorStore:
                 # We only embed the SOP if it exists
                 if m.sop:
                     collection.add(
-                        ids=[m.task_id], 
+                        ids=[m.target_task], 
                         documents=[m.sop],
                         metadatas=[{"method_name": m.name}]
                     )
-                    
+        
         print(f"[SYSTEM] Repo initialized for {agent.ID} with {collection.count()} tasks.")
+        return collection
+    
+registry = TaskVectorStore()

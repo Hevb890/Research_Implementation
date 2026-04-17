@@ -1,15 +1,20 @@
 # import time
-# import os
+import os
 from Agent.Modules.Communication_Module import CommunicationModule 
 from Agent.Core.HTN_Elements import Capability, Method, Operator
 from Agent.Agent_Entity import Agent
 # from Agent.Core.Trace_Logger import global_trace
 from Agent.Modules.Local_Knowledge import LocalKnowledgeBase
 from Agent.Agent_Crew import AgentCrew
+from dotenv import load_dotenv
+
+load_dotenv()
+api_key = os.getenv("GEMINI_API_KEY")
+model_id = os.getenv("GEMINI_MODEL_ID")
 
 # --- 1. LOCAL BRAIN SETUP ---
 # Initialize the local brain once to save memory
-local_comm = CommunicationModule(model_path="./agent_brain_local")
+local_comm = CommunicationModule(api_key, model_id)
 
 # --- 2. AGENT 01: FRAUD BOT ---
 # LKB: Starting with has_phone as None to force communication

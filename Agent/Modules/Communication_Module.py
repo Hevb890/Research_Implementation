@@ -1,64 +1,87 @@
 import json
-import uuid
-from transformers import pipeline, GenerationConfig
+from google import genai
+from Agent.Modules.Task_Vector_Store import registry
 
 class CommunicationModule:
-    def __init__(self, model_path="./agent_brain_local"):
-        self.classifier = pipeline("text-classification", model=model_path, tokenizer=model_path)
-        
-        self.generator = pipeline(
-            "text-generation",
-            model="HuggingFaceTB/SmolLM-135M-Instruct",
-            device_map="auto",
-        )
-        self.gen_config = GenerationConfig(
-            max_new_tokens= 20,
-            do_sample = True,
-            temperature=0.1
-        )
-        with open("./label_map.json", "r") as f:
-            self.label_map = json.load(f)
+    def __init__(self, api_key, model_id):
+        """
+        Initializes the Gemini client. No local models needed.
+        """
+        self.client = genai.Client(api_key=api_key)
+        self.model_id = model_id
 
-    def generate_message(self, recipient_id, lkb_context, sender_id, task_intent):
+    def generate_message(self, sender_agent, recipient_id, task_intent):
         """
-        Generate natural language message based on HTN task
+        SENDER SIDE (RAG): Maps Task ID -> SOP -> Natural Language via Gemini.
         """
+        # 1. Retrieve the specific SOP from the sender's decentralized collection
+        context_result = sender_agent.collection.get(ids=[task_intent])
+        sop_text = context_result["documents"][0] if context_result["documents"] else "Perform standard departmental procedure."
+
+        # 2. Construct the RAG Prompt
         prompt = f"""
-        System: You are an E-commerce AI Agent ({sender_id}). 
-        Task: Communicate with {recipient_id} to perform the task: {task_intent}.
-        Context: {lkb_context}
-        Requirement: Write a brief, professional natural language message.
-        Agent Message:"""
+        Role: {sender_agent.ID}
+        Task: {task_intent}
+        Context: {sop_text}
 
-        output = self.generator(
-            prompt,
-            generation_config=self.gen_config
+        Requirement: Write a 1-2 sentence professional request. 
+        Crucial: Include key terms from the SOP (e.g., 'phone number', 'verification', or 'database query') 
+        so the receiving agent can identify the task.
+        """
+
+        # 3. Generate via Gemini
+        response = self.client.models.generate_content(
+            model=self.model_id, 
+            contents=prompt
         )
         
-        generated_text = output[0]['generated_text'].split('Agent Message:')[-1].strip()
-        
-        return{
-            "full_message": generated_text,
-            "intent":task_intent
+        return {
+            "full_message": response.text.strip(),
+            "intent": task_intent
         }
-       
-    def interpret_incoming(self, agent_id, lkb_context, incoming_message):
-        """
-        Uses BERT to classify the raw text into HTN Task IDs Locally
-        """
-        try:
-            msg_obj = json.loads(incoming_message)
-            text_to_classify = msg_obj.get("full_message", incoming_message)
-        except:
-            text_to_classify = incoming_message
-        
-        prediction = self.classifier(text_to_classify)[0]
-        label_idx = int(prediction['label'].split('_')[1])
-        task_id = self.label_map[str(label_idx)]
 
-        return{
+    def interpret_incoming(self, receiver_agent, incoming_payload):
+        """
+        RECEIVER SIDE (Semantic Decoding): NL -> Vector Search -> Task ID Validation.
+        """
+        # 1. Extract text from the message object
+        if isinstance(incoming_payload, dict):
+            text_to_interpret = incoming_payload.get("full_message", "")
+        else:
+            text_to_interpret = str(incoming_payload)
+
+        # 2. PERFORM SEMANTIC SEARCH in the receiver's private collection
+        # This replaces the BERT classifier
+        search_results = receiver_agent.collection.query(
+            query_texts=[text_to_interpret],
+            n_results=1
+        )
+
+        if not search_results["ids"] or not search_results["ids"][0]:
+            return {"task_id": None, "confidence": 0}
+
+        detected_task_id = search_results["ids"][0][0]
+        sop_match = search_results["documents"][0][0]
+
+        # 3. GEMINI VERIFICATION: Double-check that the search result makes sense
+        verify_prompt = f"""
+        Incoming Message: "{text_to_interpret}"
+        Matched Internal Task: "{detected_task_id}" (SOP: {sop_match})
+        
+        Does the message accurately request this specific task? 
+        Answer only with a single word: YES or NO.
+        """
+        
+        verification = self.client.models.generate_content(
+            model=self.model_id, 
+            contents=verify_prompt
+        )
+
+        is_valid = "YES" in verification.text.upper()
+
+        return {
             "category": "DELEGATION",
-            "task_id": task_id,
-            "confidence": prediction['score'],
-            "raw_text": text_to_classify
+            "task_id": detected_task_id if is_valid else None,
+            "confidence": 1.0 if is_valid else 0.0,
+            "raw_text": text_to_interpret
         }

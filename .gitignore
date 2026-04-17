@@ -5,7 +5,7 @@ venv/
 .vscode/
 Data_For_Finetuning/
 agent_brain_local/
-
+Vector_DB/
 
 #Ignore These Files
 .env
