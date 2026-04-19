@@ -51,7 +51,6 @@ class CommunicationModule:
             text_to_interpret = str(incoming_payload)
 
         # 2. PERFORM SEMANTIC SEARCH in the receiver's private collection
-        # This replaces the BERT classifier
         search_results = receiver_agent.collection.query(
             query_texts=[text_to_interpret],
             n_results=1

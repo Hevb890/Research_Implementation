@@ -58,9 +58,9 @@ class HTNSolver:
         # 2. Try to resolve as a Primitive Task (Operator)
         if current_task in self.operators:
             op = self.operators[current_task]
-            
+        
             # Logic for cross-agent graph construction
-            if 'REQUEST' in current_task or 'DELEGATE' in current_task:
+            if 'REQUEST' in op.task_id or 'TALK' in op.task_id:
                 target_agent = op.params.get("target_agent", 'BROADCAST')
                 intent = op.params.get("intent", current_task)
                 msg_content = self.agent_ref.speak(target_agent, intent)

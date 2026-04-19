@@ -22,9 +22,10 @@ class EnvUpdate(BaseModel):
 @app.post("/update-env")
 async def update_env(data: EnvUpdate):
     # This calls your Observer's update received method!
+    print(data)
     global_trace.clear_all()
-    _ = agent_01.observer.on_update_received(data.var_name, data.value)
-    print(global_trace.get_graph_json())
+    _ = agent_stock.observer.on_update_received(data.var_name, data.value)
+    time.sleep(5)
     return {
         "status": "simulation_complete",
         "logs": global_trace.get_all_logs(),

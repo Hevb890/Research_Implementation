@@ -1,124 +1,138 @@
-# import time
-import os
-from Agent.Modules.Communication_Module import CommunicationModule 
 from Agent.Core.HTN_Elements import Capability, Method, Operator
-from Agent.Agent_Entity import Agent
-# from Agent.Core.Trace_Logger import global_trace
 from Agent.Modules.Local_Knowledge import LocalKnowledgeBase
+from Agent.Agent_Entity import Agent
 from Agent.Agent_Crew import AgentCrew
+from Agent.Modules.Communication_Module import CommunicationModule
 from dotenv import load_dotenv
+import os
 
 load_dotenv()
-api_key = os.getenv("GEMINI_API_KEY")
-model_id = os.getenv("GEMINI_MODEL_ID")
 
-# --- 1. LOCAL BRAIN SETUP ---
-# Initialize the local brain once to save memory
-local_comm = CommunicationModule(api_key, model_id)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GEMINI_MODEL_ID = os.getenv("GEMINI_MODEL_ID")
 
-# --- 2. AGENT 01: FRAUD BOT ---
-# LKB: Starting with has_phone as None to force communication
-lkb_01 = LocalKnowledgeBase("FRAUD_BOT_01", {
-    "fraud_score": 90, 
-    "user_status": "Standard",
-    "has_phone": None 
+# --- 1. PRECONDITION FUNCTIONS (Replaces Lambdas) ---
+
+def is_stock_below_threshold(lkb):
+    """Checks if SKU 101 needs replenishment."""
+    current = lkb.get_param("item_sku_101")
+    threshold = lkb.get_param("threshold")
+    return current < threshold
+
+def is_vendor_available(lkb):
+    """Checks if the vendor portal is active."""
+    return lkb.get_param("vendor_active") == True
+
+def is_warehouse_ready(lkb):
+    """Checks for available shelf space."""
+    return lkb.get_param("warehouse_space") == "AVAILABLE"
+
+# --- 2. SHARED INFRASTRUCTURE ---
+
+# Initialize Gemini Communication (Replace with your actual API key)
+comm_module = CommunicationModule(api_key=GEMINI_API_KEY, model_id=GEMINI_MODEL_ID)
+
+cap_comm = Capability("CommModule", lambda a, c, **k: True, "Gemini_RAG")
+cap_inv = Capability("InventoryDB", lambda a, c, **k: True, "SQL_Module")
+cap_proc = Capability("ProcurementAPI", lambda a, c, **k: True, "Vendor_Portal")
+
+# --- 3. AGENT DEFINITIONS ---
+
+# STOCK_BOT: The Monitor
+stock_lkb = LocalKnowledgeBase("STOCK_BOT", {
+    "item_sku_101": 4, 
+    "threshold": 5, 
+    "reorder_status": "NONE"
 })
 
-# Capabilities
-cap_comm = Capability("CommModule", lambda a, c, **k: True, "LocalBrain")
-cap_db = Capability("UserDatabase", lambda a, c, **k: True, "AuthModule")
-
-# Operators
-test_operators_01 = {
-    "VOID_TRANSACTION": Operator("VOID_TRANSACTION", cap_db),
-    "SUSPEND_ACCOUNT": Operator("SUSPEND_ACCOUNT", cap_db),
-    "SEND_SMS": Operator("SEND_SMS", cap_db), # ADD THIS
-    "REQUEST_USER_DATA": Operator("TALK:REQUEST:has_phone", cap_comm, {"target_agent": "DATA_BOT_02"})
-}
-
-# Methods (Simplified for clarity)
-test_methods_01 = {
-    "HANDLE_FRAUD": [
-        Method(
-            "Critical_Response", 
-            "HANDLE_FRAUD", 
-            ["VOID_TRANSACTION", "NOTIFY_USER"], 
-            lambda lkb: lkb.get_param("fraud_score") > 80,
-            sop="High-level fraud mitigation protocol involving transaction termination and user alerting."
-        )
+stock_methods = {
+    "MONITOR_STOCK": [
+        Method("Inventory_Check_Loop", "MONITOR_STOCK", ["CHECK_INVENTORY", "HANDLE_LOW_STOCK"], 
+               lambda lkb: True, sop="Verify stock levels against safety thresholds.")
     ],
-    "NOTIFY_USER": [
+    "HANDLE_LOW_STOCK": [
+        Method("Trigger_Replenishment", "HANDLE_LOW_STOCK", ["TAG_LOW_STOCK", "REQUEST_PROCUREMENT"], 
+               is_stock_below_threshold, sop="Request vendor reorder via Procurement Bot if stock is low."),
+        Method("Stock_Healthy", "HANDLE_LOW_STOCK", [], lambda lkb: True, sop="No action needed.")
+    ]
+}
+
+stock_ops = {
+    "CHECK_INVENTORY": Operator("CHECK_INVENTORY", cap_inv),
+    "TAG_LOW_STOCK": Operator("TAG_LOW_STOCK", cap_inv),
+    "REQUEST_PROCUREMENT": Operator("TALK:REQUEST:REPLENISH_STOCK", cap_comm, {"target_agent": "PROCUREMENT_BOT"})
+}
+
+# PROCUREMENT_BOT: The Buyer
+proc_lkb = LocalKnowledgeBase("PROCUREMENT_BOT", {"vendor_active": True})
+proc_methods = {
+    "REPLENISH_STOCK": [
+        Method("Vendor_Purchase", "REPLENISH_STOCK", ["PLACE_VENDOR_ORDER", "NOTIFY_LOGISTICS"], 
+               is_vendor_available, sop="Notify Logistics to prepare reception.")
+    ]
+}
+
+proc_ops = {
+    "PLACE_VENDOR_ORDER": Operator("PLACE_VENDOR_ORDER", cap_proc),
+    "NOTIFY_LOGISTICS": Operator("TALK:REQUEST:PREPARE_RECEPTION", cap_comm, {"target_agent": "LOGISTICS_BOT"})
+}
+
+# LOGISTICS_BOT: The Receiver
+log_lkb = LocalKnowledgeBase("LOGISTICS_BOT", {"warehouse_space": "AVAILABLE"})
+log_methods = {
+    "PREPARE_RECEPTION": [
         Method(
-            "Delegate_Query", 
-            "NOTIFY_USER", 
-            ["REQUEST_USER_DATA"], 
-            lambda lkb: lkb.get_param("has_phone") is None,
-            sop="Protocol to request external contact data when internal records are missing."
+            "Warehouse_Setup", 
+            "PREPARE_RECEPTION", 
+            ["ALLOCATE_SPACE", "GEN_LABEL"], 
+            is_warehouse_ready, 
+            sop="Handle incoming procurement delivery notifications. Call the Prepare the Reception."
         )
     ]
 }
 
-agent_01 = Agent(
-    ID="FRAUD_BOT_01",
-    comm_module=local_comm,
-    lkb=lkb_01,
-    methods=test_methods_01,
-    operators=test_operators_01,
-    trigger_func=lambda var, val: var == "fraud_score" and val > 50
+log_ops = {
+    "ALLOCATE_SPACE": Operator("ALLOCATE_SHELF_SPACE", cap_inv),
+    "GEN_LABEL": Operator("GENERATE_INBOUND_LABEL", cap_inv)
+}
+
+# --- 4. INITIALIZATION & EXECUTION ---
+
+# Create Agent Instances
+agent_stock = Agent(
+    ID="STOCK_BOT",
+    lkb=stock_lkb,
+    methods=stock_methods,
+    operators=stock_ops,
+    trigger_func=lambda var, val: var == "item_sku_101",
+    comm_module=comm_module
 )
 
-agent_01.observer.subscriptions = {
-    "fraud_score": ("HANDLE_FRAUD", 1) 
-}
-
-# --- 3. AGENT 02: DATA BOT ---
-lkb_02 = LocalKnowledgeBase("DATA_BOT_02", {"user_101_phone": True})
-
-data_operators = {
-    "NOTIFY_DELAY": Operator("NOTIFY_DELAY", cap_db),
-    "HANDLE_RETURN": Operator("HANDLE_RETURN", cap_db) 
-}
-
-data_methods = {
-    "has_phone": [
-        Method(
-            "DB_Query", 
-            "has_phone", 
-            ["HANDLE_RETURN"], 
-            lambda lkb: True,
-            sop="A secure database lookup task to verify if a valid phone number exists for the current user."
-        )
-    ]
-}
-
-agent_02 = Agent(
-    ID="DATA_BOT_02",
-    comm_module=local_comm,
-    lkb=lkb_02,
-    methods=data_methods,
-    operators=data_operators,
-    trigger_func=lambda v, val: False
+agent_proc = Agent(
+    ID="PROCUREMENT_BOT",
+    lkb=proc_lkb,
+    methods=proc_methods,
+    operators=proc_ops,
+    trigger_func=lambda v, val: False,
+    comm_module=comm_module
 )
 
-# --- 4. EXECUTION ---
+agent_log = Agent(
+    ID="LOGISTICS_BOT",
+    lkb=log_lkb,
+    methods=log_methods,
+    operators=log_ops,
+    trigger_func=lambda v, val: False,
+    comm_module=comm_module
+)
+
+# Assemble the Crew
 my_crew = AgentCrew()
-my_crew.add_agent(agent_01)
-my_crew.add_agent(agent_02)
+my_crew.add_agent(agent_stock)
+my_crew.add_agent(agent_proc)
+my_crew.add_agent(agent_log)
 
-# print("--- STARTING LOCAL MAS SIMULATION ---")
-# # Trigger the fraud event
-# agent_01.observer.on_update_received("fraud_score", 95)
+# # Subscribe STOCK_BOT to monitor inventory changes
+agent_stock.observer.subscriptions = {"item_sku_101": ("MONITOR_STOCK", 1)}
 
-# # Give the local models time to process (Phi-3 is slower than BERT)
-# time.sleep(5)
-
-# # --- 5. LOG ANALYSIS ---
-# def print_logs(agent_id):
-#     print(f"\n--- {agent_id} ACTIVITY ---")
-#     for entry in global_trace.get_agent_logs(agent_id):
-#         print(f"[{entry['timestamp']}] {entry['text']}")
-
-# print_logs("FRAUD_BOT_01")
-
-# time.sleep(10)
-# print_logs("DATA_BOT_02")
+# print("--- SUPPLY CHAIN MAS INITIALIZED ---")
