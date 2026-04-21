@@ -8,17 +8,16 @@ class HTNSolver:
         self.agent_id = agent_id               
         self.agent_ref = agent_ref
 
-    def plan(self, tasks, parent_node_id=None):
+    async def plan(self, tasks, parent_node_id=None):
         # Base case: No more tasks to decompose
         if not tasks:
             return []
 
         current_task = tasks[0]
-        global_trace.add_log(self.agent_id,f"Processing Current Task - > {current_task}")
         remaining_tasks = tasks[1:]
+        global_trace.add_log(self.agent_id,f"Processing Current Task - > {current_task}")
 
         # Check whether the Primitive or Compond
-
         is_primitive = current_task in self.operators
         is_compound = current_task in self.methods
 
@@ -33,7 +32,7 @@ class HTNSolver:
         )
 
         # 1. Try to decompose as a Compound Task (Method)
-        if current_task in self.methods:
+        if is_compound:
             global_trace.add_log(self.agent_id, f"Identified method for task decomposition")
             for method in self.methods[current_task]:
                 # Call the executable constraint function
@@ -56,35 +55,39 @@ class HTNSolver:
                     global_trace.add_log(self.agent_id, f"Method {method.name} failed constraints for {current_task}")
 
         # 2. Try to resolve as a Primitive Task (Operator)
-        if current_task in self.operators:
+        if is_primitive:
             op = self.operators[current_task]
         
             # Logic for cross-agent graph construction
             if 'REQUEST' in op.task_id or 'TALK' in op.task_id:
                 target_agent = op.params.get("target_agent", 'BROADCAST')
                 intent = op.params.get("intent", current_task)
-                msg_content = self.agent_ref.speak(target_agent, intent)
 
-                if target_agent != 'BROADCAST' and self.agent_ref and self.agent_ref.crew:
-                    bridge_node_id = global_trace.add_node(f"Message: {intent}", target_agent, "COMMUNICATION")
-                    global_trace.add_edge(current_node_id, bridge_node_id, label=f"Message to agent -> {target_agent}")
-                    
-                    if self.agent_ref.crew:
-                        self.agent_ref.crew.relay_planning_request(
-                            sender_id=self.agent_id,
-                            recipient_id=target_agent,
-                            nl_message=msg_content,
-                            source_node_id = bridge_node_id
-                        )
+                global_trace.add_log(self.agent_id, f"Initializing negotiation with {target_agent} for {intent}")
+                
+                negotitation_result = await self.agent_ref.speak(
+                    recipient_id = target_agent,
+                    content = intent,
+                    performative = "CFP"
+                )
+
+                if isinstance(negotitation_result, dict) and negotitation_result.get("decision") != "EXECUTE":
+                    global_trace.add_log(self.agent_id, f"Negotitation with {target_agent} FAILED. Backtracking ......")
+                    return None
+
+
+                bridge_node_id = global_trace.add_node(f"Message: {intent}", target_agent, "COMMUNICATION")
+                global_trace.add_edge(current_node_id, bridge_node_id, label=f"Agreed terms with {target_agent}"
 
             if parent_node_id:
                 global_trace.add_edge(parent_node_id, current_node_id, label="Atomic Step")
 
             global_trace.add_log(self.agent_id, f"Resolved primitive task: {current_task}")
+            
             # Recursively solve the rest of the stack
-            sub_plan = self.plan(remaining_tasks, parent_node_id=parent_node_id)
+            sub_plan = await self.plan(remaining_tasks, parent_node_id=parent_node_id)
             if sub_plan is not None:
-                return [op] + sub_plan
+                return [op] + sub_plann
         
         # 3. Fail/Backtrack if no method or operator works
         global_trace.add_log(self.agent_id, f"Backtracking: No valid path for {current_task}")
