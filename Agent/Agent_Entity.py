@@ -22,47 +22,62 @@ class Agent:
         # Decentralized Knowledge Repo: Initialized once per agent
         self.collection = registry.initialize_agent_repo(self)
 
-    def speak(self, recipient_id, task_intent):
+    def speak(self, recipient_id, content, performative="CFP"):
         """
         SENDER SIDE: 
-        Uses Gemini + RAG to wrap a Task ID into a professional NL message.
+        Initiates or Continues a negotation dialogue
         """
-        # 1. Generate RAG-based message using this agent's private collection
-        msg_package = self.comm_module.generate_message(self, recipient_id, task_intent)
-        
-        # 2. Logic for State Management (Wait-States for remote requests)
-        if "REQUEST" in task_intent or "TALK" in task_intent:
-            print(task_intent)
-            # Extract the specific parameter we are waiting for
-            param_name = task_intent.split(":")[-1] if ":" in task_intent else "remote_response"
-            
-            # Use a correlation ID if your comm_module provides one, else use task name
-            corr_id = msg_package.get("intent", task_intent)
-            self.lkb.set_pending(corr_id, param_name)
+        my_knowledge = self.lkb.get_all()
+
+        message_packet = self.comm_module.generate_message(
+            sender_id = self.ID,
+            reciever_id = recipient_id,
+            performative = performative,
+            content = content,
+            constraints = str(my_knowledge)
+        )
+
+        if performative in ["CFP", "PROPOSE"]:
             self.is_waiting = True
-            
-            global_trace.add_log(self.ID, f"Sent request to {recipient_id}. Entering WAIT state for {param_name}.")
-        
-        return msg_package.get("full_message", "PROTOCOL_ERROR")
-
-    def accept_remote_planning(self, sender_id, nl_message, bridge_node_id):
-        """
-        RECEIVER SIDE:
-        Uses Vector Search + Gemini to decode NL back into an internal Task ID.
-        """
-        # 1. Interpret NL into a Task ID using this agent's collection
-        interpretation = self.comm_module.interpret_incoming(self, nl_message)
-        
-        target_task = interpretation.get("task_id")
-        confidence = interpretation.get("confidence", 0)
-
-        if target_task and confidence > 0.7:
-            global_trace.add_log(self.ID, f"Interpreted message from {sender_id} as Task: {target_task}")
-            
-            # 2. Stitch the local plan onto the global coordination graph
-            self.planner.plan([target_task], parent_node_id=bridge_node_id)
-            
-            return True
         else:
-            global_trace.add_log(self.ID, f"FAILED to interpret message from {sender_id}: '{nl_message}'")
-            return False
+            self.is_waiting = False
+
+        if self.crew:
+            return await self.crew.relay_planning_request(self.ID, recipient_id, message_packet)
+        return message_packet
+
+    async def accept_remote_planning(self, incoming_packet: dict):
+        """
+        Handle Autonomous Decision Making and Negotiation
+        """
+
+        print(f"[{self.ID}] Recieved {incoming_packet['performative']} from {incoming_packet['sender']}")
+
+        # Ask Gemini to interpret and decide
+        decision_data = self.comm_module.interpret_incoming(
+            reciever_id = self.ID,
+            incoming_message = incoming_packet,
+            local_lkb = self.lkb.get_all() # Current local knowledge about world
+        )
+
+        decision = decision_data.get("decision")
+        reason = decision_data.get("reason")
+
+        if decision == "EXECUTE":
+            task_id = decision_data.get("htn_task_id")
+            print(f"[{self.ID}] Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
+            return self.planner.plan(task_id)
+        
+        elif decision == "COUNTER":
+            counter_items = decision_data.get("counter_proposal")
+            print(f"[{self.ID}] Decision: NEGOTIATING. Reason: {reason}")
+
+            return await self.speak(
+                recipient_id=incoming_packet['sender'],
+                content = counter_items,
+                performative = "PROPOSE"
+            )
+        
+        elif decision == "REJECT":
+            print(f"[{self.ID}] Decision: REJECTED. Reason: {reason}")
+            return {"status": "rejected", "reason": reason}

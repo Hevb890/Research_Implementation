@@ -1,5 +1,7 @@
+from typing import dict
+
 class LocalKnowledgeBase:
-    def __init__(self, agent_id, initial_state=None):
+    def __init__(self, agent_id: str, initial_state: dict = None):
         self.agent_id = agent_id
         self.state = initial_state or {}
         self.pending_requests = {}
@@ -17,3 +19,6 @@ class LocalKnowledgeBase:
     def get_status(self):
         """Returns a string summary for the LLM to understand context."""
         return ", ".join([f"{k}: {v}" for k, v in self.state.items()])
+    
+    def get_all(self) -> dict:
+        return self.state

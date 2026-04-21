@@ -6,21 +6,26 @@ class AgentCrew:
     
     def add_agent(self, agent):
         self.agents[agent.ID] = agent
-        # Connect the agent to the crew so it can speak back
         agent.crew = self
 
-    def relay_planning_request(self, sender_id, recipient_id, nl_message, source_node_id):
+    async def relay_planning_request(self, sender_id, recipient_id, message_packet):
         """
-        Purely a router. Transfers the planning context from Agent A to Agent B.
+        FACILITATOR: Transfers negotiation packets and return the response.
+        This allows for the recursive 'A talks to B, B talks back to A' loop
         """
         if recipient_id in self.agents:
-            # We call the recipient's specific planning entry point
-            self.agents[recipient_id].accept_remote_planning(sender_id, nl_message, source_node_id)
+            # We await the recipient's autonomous decision
+            # This will return either an 'EXECUTE' status or a 'COUNTER' packet
+            response = await self.agents[recipient_id].accept_remote_planning(message_packet)
+            return response
         
         elif recipient_id == "BROADCAST":
+            responses = []
             for aid, agent in self.agents.items():
                 if aid != sender_id:
-                    agent.accept_remote_planning(sender_id, nl_message, source_node_id)
+                    resp = await agent.accept_remote_planning(message_packet)
+                    responses.append(resp)
     
+            return responses
         else:
             global_trace.add_log("SYSTEM", f"Planning Routing Failed: {recipient_id} Not Found")
