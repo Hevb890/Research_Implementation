@@ -1,6 +1,8 @@
-import json
 from google import genai
+from typing import Dict, List, Optional
 from Agent.Modules.Task_Vector_Store import registry
+import datetime
+import json
 
 class CommunicationModule:
     def __init__(self, api_key, model_id):
@@ -9,78 +11,89 @@ class CommunicationModule:
         """
         self.client = genai.Client(api_key=api_key)
         self.model_id = model_id
+        self.threads: Dict[tuple, List[dict]] = {}
 
-    def generate_message(self, sender_agent, recipient_id, task_intent):
-        """
-        SENDER SIDE (RAG): Maps Task ID -> SOP -> Natural Language via Gemini.
-        """
-        # 1. Retrieve the specific SOP from the sender's decentralized collection
-        context_result = sender_agent.collection.get(ids=[task_intent])
-        sop_text = context_result["documents"][0] if context_result["documents"] else "Perform standard departmental procedure."
+    def _get_thread_key(self, sender:str, reciever: str) -> tuple:
+        return tuple(sorted([sender, reciever]))
 
-        # 2. Construct the RAG Prompt
+    def generate_message(self, sender_id: str, reciever_id: str, performative: str, content: str, constraints: str) -> dict:
+        """
+        Gemini-powered message generation that considers context and persona.
+        Performatives: CFP, PROPOSE, ACCEPT, REJECT, REFUSE
+        """
+        thread_key = self._get_thread_key(sender_id, reciever_id)
+        history = self.threads.get(thread_key,[])
+
+        # Prompt Construction
         prompt = f"""
-        Role: {sender_agent.ID}
-        Task: {task_intent}
-        Context: {sop_text}
+        Role: You are {sender_id}, an autonomous agent in a supply chain MAS.
+        Context: You are talking to {reciever_id}.
+        Current Constraints: {constraints}
+        Performative (Intent): {performative}
+        Core Content: {content}
+        
+        Previous Conversation:
+        {history[-3:] if history else "No previous history."}
 
-        Requirement: Write a 1-2 sentence professional request. 
-        Crucial: Include key terms from the SOP (e.g., 'phone number', 'verification', or 'database query') 
-        so the receiving agent can identify the task.
+        Task:
+        Generate a professional, autonomous natural language message. 
+        If this is a 'PROPOSE', explain WHY you are offering these terms based on your constraints.
+        If this is an 'ACCEPT', confirm the final parameters.
         """
 
-        # 3. Generate via Gemini
+        # Generate a message via Gemini
         response = self.client.models.generate_content(
             model=self.model_id, 
             contents=prompt
         )
-        
-        return {
-            "full_message": response.text.strip(),
-            "intent": task_intent
+
+        message_packet = {
+            "sender": sender_id,
+            "reciever": reciever_id,
+            "performative": performative,
+            "text": response.text.strip(),
+            "timestamp": datetime.datetime.now().isoformat()
         }
-
-    def interpret_incoming(self, receiver_agent, incoming_payload):
-        """
-        RECEIVER SIDE (Semantic Decoding): NL -> Vector Search -> Task ID Validation.
-        """
-        # 1. Extract text from the message object
-        if isinstance(incoming_payload, dict):
-            text_to_interpret = incoming_payload.get("full_message", "")
-        else:
-            text_to_interpret = str(incoming_payload)
-
-        # 2. PERFORM SEMANTIC SEARCH in the receiver's private collection
-        search_results = receiver_agent.collection.query(
-            query_texts=[text_to_interpret],
-            n_results=1
-        )
-
-        if not search_results["ids"] or not search_results["ids"][0]:
-            return {"task_id": None, "confidence": 0}
-
-        detected_task_id = search_results["ids"][0][0]
-        sop_match = search_results["documents"][0][0]
-
-        # 3. GEMINI VERIFICATION: Double-check that the search result makes sense
-        verify_prompt = f"""
-        Incoming Message: "{text_to_interpret}"
-        Matched Internal Task: "{detected_task_id}" (SOP: {sop_match})
         
-        Does the message accurately request this specific task? 
-        Answer only with a single word: YES or NO.
+        if thread_key not in self.threads:
+            self.threads[thread_key] = []
+        self.threads[thread_key].append(message_packet)
+
+        return message_packet
+
+    def interpret_incoming(self, reciever_id: str, incoming_message:dict, local_lkb: dict):
         """
+        The 'Intention Capture' phase. The receiver uses Gemini to decide 
+        whether to accept, counter, or trigger an HTN task.
+        """
+        # This prompt asks Gemini to act as the Decision Maker
+        decision_prompt = f"""
+        Agent: {reciever_id}
+        Local Knowledge: {local_lkb}
+        Incoming Message: {incoming_message['text']}
+        Performative: {incoming_message['performative']}
+
+        Task:
+        1. Capture the sender's intention.
+        2. Compare it against your Local Knowledge.
+        3. Decide: 
+           - 'EXECUTE': If terms are acceptable, provide the HTN Task ID.
+           - 'COUNTER': If terms are bad, provide new constraints for a counter-offer.
+           - 'REJECT': If impossible.
         
-        verification = self.client.models.generate_content(
-            model=self.model_id, 
-            contents=verify_prompt
+        Return ONLY a JSON object:
+        {{
+            "decision": "EXECUTE" | "COUNTER" | "REJECT",
+            "reason": "short explanation",
+            "htn_task_id": "ID if EXECUTE, else null",
+            "counter_proposal": "New terms if COUNTER, else null"
+        }}
+        """
+
+        decision_response = self.client.models.generate_content(
+            model=self.model_id,
+            prompt=decision_prompt,
+            config={'response_mime_type': 'application/json'}
         )
-
-        is_valid = "YES" in verification.text.upper()
-
-        return {
-            "category": "DELEGATION",
-            "task_id": detected_task_id if is_valid else None,
-            "confidence": 1.0 if is_valid else 0.0,
-            "raw_text": text_to_interpret
-        }
+        
+        return json.loads(decision_response.text)

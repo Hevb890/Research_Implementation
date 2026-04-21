@@ -134,5 +134,3 @@ my_crew.add_agent(agent_log)
 
 # # Subscribe STOCK_BOT to monitor inventory changes
 agent_stock.observer.subscriptions = {"item_sku_101": ("MONITOR_STOCK", 1)}
-
-# print("--- SUPPLY CHAIN MAS INITIALIZED ---")
