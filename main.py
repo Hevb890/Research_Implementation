@@ -24,7 +24,7 @@ async def update_env(data: EnvUpdate):
     # This calls your Observer's update received method!
     print(data)
     global_trace.clear_all()
-    _ = agent_stock.observer.on_update_received(data.var_name, data.value)
+    _ = await agent_stock.observer.on_update_received(data.var_name, data.value)
     time.sleep(5)
     return {
         "status": "simulation_complete",

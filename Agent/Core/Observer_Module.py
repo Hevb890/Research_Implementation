@@ -1,4 +1,5 @@
 import uuid
+import asyncio
 from Agent.Core.Trace_Logger import global_trace
 
 class Observer:
@@ -10,9 +11,9 @@ class Observer:
         # Format: { "variable_name": ("htn_task_id", priority) }
         self.subscriptions = {}
 
-    def on_update_received(self, var_name, new_value):
+    async def on_update_received(self, var_name, new_value):
         """
-        The entry point for Environment-Driven Planning.
+        The entry point for Environment-Driven Planning (Updated for Async).
         """
         # 1. Update the Local Knowledge Base
         self.lkb.update_param(var_name, new_value)
@@ -27,9 +28,6 @@ class Observer:
                 is_triggered = self.conditional_function(var_name, new_value)
             
             if is_triggered:
-                # RESEARCH LOGIC: Create the starting point of the graph trace
-                # This shows the plan was 'Born' from an environmental event.
-                
                 event_node_id = global_trace.add_node(
                     label=f"ENV_CHANGE: {var_name}={new_value}", 
                     agent_id=self.agent_id,
@@ -38,17 +36,14 @@ class Observer:
                 
                 global_trace.add_log(self.agent_id, f"Observation triggered planning for {task_id}")
 
-                # 4. Trigger the Planning Phase
-                self.triggering_module._activate(task_id, event_node_id)
-                return {
-                    "message": "Success"
-                }
+                # 4. Trigger the Planning Phase (MUST AWAIT)
+                # Since _activate internally calls solver.plan(), it is now a coroutine.
+                await self.triggering_module._activate(task_id, event_node_id)
+                
+                return {"message": "Success"}
             else:
                 global_trace.add_log(self.agent_id, f"Observation {var_name} updated, but planning constraints not met.")
-                return {
-                    "message": "Error"
-                }
+                return {"message": "Error"}
 
     def subscribe(self, var_name, task_id, priority=10):
-        """Helper to register interests."""
         self.subscriptions[var_name] = (task_id, priority)

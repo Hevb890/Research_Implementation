@@ -22,7 +22,7 @@ class Agent:
         # Decentralized Knowledge Repo: Initialized once per agent
         self.collection = registry.initialize_agent_repo(self)
 
-    def speak(self, recipient_id, content, performative="CFP"):
+    async def speak(self, recipient_id, content, performative="CFP"):
         """
         SENDER SIDE: 
         Initiates or Continues a negotation dialogue

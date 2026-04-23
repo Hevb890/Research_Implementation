@@ -50,7 +50,7 @@ class HTNSolver:
                     if sub_plan is not None:
                         remaining_plan_part = self.plan(remaining_tasks, parent_node_id=parent_node_id)
                         if remaining_plan_part is not None:
-                            return sub_plan + remaining_plan_part
+                            return await sub_plan + remaining_plan_part
                 else:
                     global_trace.add_log(self.agent_id, f"Method {method.name} failed constraints for {current_task}")
 
@@ -73,11 +73,11 @@ class HTNSolver:
 
                 if isinstance(negotitation_result, dict) and negotitation_result.get("decision") != "EXECUTE":
                     global_trace.add_log(self.agent_id, f"Negotitation with {target_agent} FAILED. Backtracking ......")
-                    return None
+                    return await None
 
 
                 bridge_node_id = global_trace.add_node(f"Message: {intent}", target_agent, "COMMUNICATION")
-                global_trace.add_edge(current_node_id, bridge_node_id, label=f"Agreed terms with {target_agent}"
+                global_trace.add_edge(current_node_id, bridge_node_id, label=f"Agreed terms with {target_agent}")
 
             if parent_node_id:
                 global_trace.add_edge(parent_node_id, current_node_id, label="Atomic Step")
@@ -87,8 +87,8 @@ class HTNSolver:
             # Recursively solve the rest of the stack
             sub_plan = await self.plan(remaining_tasks, parent_node_id=parent_node_id)
             if sub_plan is not None:
-                return [op] + sub_plann
+                return await [op] + sub_plan
         
         # 3. Fail/Backtrack if no method or operator works
         global_trace.add_log(self.agent_id, f"Backtracking: No valid path for {current_task}")
-        return None
+        return await None

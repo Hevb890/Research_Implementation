@@ -11,37 +11,37 @@ load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_MODEL_ID = os.getenv("GEMINI_MODEL_ID")
 
-# --- 1. PRECONDITION FUNCTIONS (Replaces Lambdas) ---
+# --- 1. PRECONDITION FUNCTIONS ---
 
 def is_stock_below_threshold(lkb):
-    """Checks if SKU 101 needs replenishment."""
     current = lkb.get_param("item_sku_101")
     threshold = lkb.get_param("threshold")
     return current < threshold
 
 def is_vendor_available(lkb):
-    """Checks if the vendor portal is active."""
-    return lkb.get_param("vendor_active") == True
+    # Negotiation trigger: if budget is low, Gemini might negotiate even if vendor is True
+    return lkb.get_param("vendor_active") == True and lkb.get_param("budget", 1000) > 0
 
 def is_warehouse_ready(lkb):
-    """Checks for available shelf space."""
     return lkb.get_param("warehouse_space") == "AVAILABLE"
 
 # --- 2. SHARED INFRASTRUCTURE ---
 
-# Initialize Gemini Communication (Replace with your actual API key)
 comm_module = CommunicationModule(api_key=GEMINI_API_KEY, model_id=GEMINI_MODEL_ID)
 
-cap_comm = Capability("CommModule", lambda a, c, **k: True, "Gemini_RAG")
-cap_inv = Capability("InventoryDB", lambda a, c, **k: True, "SQL_Module")
-cap_proc = Capability("ProcurementAPI", lambda a, c, **k: True, "Vendor_Portal")
+# Capabilities (Acting as our 'API' Interface definitions)
+cap_comm = Capability("CommModule", lambda a, c, **k: True, "Gemini_RAG_Negotiator")
+cap_inv = Capability("InventoryDB", lambda a, c, **k: True, "Local_SQL_Stub")
+cap_proc = Capability("ProcurementAPI", lambda a, c, **k: True, "Vendor_Portal_Stub")
 
 # --- 3. AGENT DEFINITIONS ---
 
-# STOCK_BOT: The Monitor
+# STOCK_BOT: The Monitor 
+# Added 'budget' to allow for autonomous financial negotiation
 stock_lkb = LocalKnowledgeBase("STOCK_BOT", {
     "item_sku_101": 4, 
     "threshold": 5, 
+    "budget": 500,  # Negotiation constraint
     "reorder_status": "NONE"
 })
 
@@ -52,7 +52,7 @@ stock_methods = {
     ],
     "HANDLE_LOW_STOCK": [
         Method("Trigger_Replenishment", "HANDLE_LOW_STOCK", ["TAG_LOW_STOCK", "REQUEST_PROCUREMENT"], 
-               is_stock_below_threshold, sop="Request vendor reorder via Procurement Bot if stock is low."),
+               is_stock_below_threshold, sop="Initiate negotiation with Procurement for stock replenishment."),
         Method("Stock_Healthy", "HANDLE_LOW_STOCK", [], lambda lkb: True, sop="No action needed.")
     ]
 }
@@ -60,15 +60,21 @@ stock_methods = {
 stock_ops = {
     "CHECK_INVENTORY": Operator("CHECK_INVENTORY", cap_inv),
     "TAG_LOW_STOCK": Operator("TAG_LOW_STOCK", cap_inv),
+    # UPDATED: Uses the TALK protocol name as discussed
     "REQUEST_PROCUREMENT": Operator("TALK:REQUEST:REPLENISH_STOCK", cap_comm, {"target_agent": "PROCUREMENT_BOT"})
 }
 
 # PROCUREMENT_BOT: The Buyer
-proc_lkb = LocalKnowledgeBase("PROCUREMENT_BOT", {"vendor_active": True})
+# Added 'max_unit_price' to trigger counter-proposals if the deal is too expensive
+proc_lkb = LocalKnowledgeBase("PROCUREMENT_BOT", {
+    "vendor_active": True,
+    "max_unit_price": 50  # If Stock_Bot offers more, Proc_Bot will COUNTER
+})
+
 proc_methods = {
     "REPLENISH_STOCK": [
         Method("Vendor_Purchase", "REPLENISH_STOCK", ["PLACE_VENDOR_ORDER", "NOTIFY_LOGISTICS"], 
-               is_vendor_available, sop="Notify Logistics to prepare reception.")
+               is_vendor_available, sop="Negotiate with vendor and notify Logistics of the agreed reception.")
     ]
 }
 
@@ -78,7 +84,11 @@ proc_ops = {
 }
 
 # LOGISTICS_BOT: The Receiver
-log_lkb = LocalKnowledgeBase("LOGISTICS_BOT", {"warehouse_space": "AVAILABLE"})
+log_lkb = LocalKnowledgeBase("LOGISTICS_BOT", {
+    "warehouse_space": "AVAILABLE",
+    "available_bins": 10
+})
+
 log_methods = {
     "PREPARE_RECEPTION": [
         Method(
@@ -86,7 +96,7 @@ log_methods = {
             "PREPARE_RECEPTION", 
             ["ALLOCATE_SPACE", "GEN_LABEL"], 
             is_warehouse_ready, 
-            sop="Handle incoming procurement delivery notifications. Call the Prepare the Reception."
+            sop="Autonomously decide if reception is possible and allocate space."
         )
     ]
 }
@@ -96,9 +106,8 @@ log_ops = {
     "GEN_LABEL": Operator("GENERATE_INBOUND_LABEL", cap_inv)
 }
 
-# --- 4. INITIALIZATION & EXECUTION ---
+# --- 4. AGENT INITIALIZATION ---
 
-# Create Agent Instances
 agent_stock = Agent(
     ID="STOCK_BOT",
     lkb=stock_lkb,
@@ -126,11 +135,9 @@ agent_log = Agent(
     comm_module=comm_module
 )
 
-# Assemble the Crew
 my_crew = AgentCrew()
 my_crew.add_agent(agent_stock)
 my_crew.add_agent(agent_proc)
 my_crew.add_agent(agent_log)
 
-# # Subscribe STOCK_BOT to monitor inventory changes
 agent_stock.observer.subscriptions = {"item_sku_101": ("MONITOR_STOCK", 1)}
