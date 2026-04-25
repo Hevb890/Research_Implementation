@@ -8,7 +8,7 @@ class AgentCrew:
         self.agents[agent.ID] = agent
         agent.crew = self
 
-    async def relay_planning_request(self, sender_id, recipient_id, message_packet):
+    async def relay_planning_request(self, sender_id, recipient_id, message_packet, parent_trace_id=None):
         """
         FACILITATOR: Transfers negotiation packets and return the response.
         This allows for the recursive 'A talks to B, B talks back to A' loop
@@ -23,7 +23,7 @@ class AgentCrew:
             responses = []
             for aid, agent in self.agents.items():
                 if aid != sender_id:
-                    resp = await agent.accept_remote_planning(message_packet)
+                    resp = await agent.accept_remote_planning(message_packet, parent_trace_id=parent_trace_id)
                     responses.append(resp)
     
             return responses

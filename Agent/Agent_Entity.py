@@ -22,7 +22,7 @@ class Agent:
         # Decentralized Knowledge Repo: Initialized once per agent
         self.collection = registry.initialize_agent_repo(self)
 
-    async def speak(self, recipient_id, content, performative="CFP"):
+    async def speak(self, recipient_id, content, performative="CFP", parent_trace_id=None):
         """
         SENDER SIDE: 
         Initiates or Continues a negotation dialogue
@@ -43,10 +43,10 @@ class Agent:
             self.is_waiting = False
 
         if self.crew:
-            return await self.crew.relay_planning_request(self.ID, recipient_id, message_packet)
+            return await self.crew.relay_planning_request(self.ID, recipient_id, message_packet, parent_trace_id=parent_trace_id)
         return message_packet
 
-    async def accept_remote_planning(self, incoming_packet: dict):
+    async def accept_remote_planning(self, incoming_packet: dict, parent_trace_id=None):
         """
         Handle Autonomous Decision Making and Negotiation
         """
@@ -68,7 +68,7 @@ class Agent:
             task_id = decision_data.get("htn_task_id")
             print(f"[{self.ID}] Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
             
-            execution_result = await self.planner.plan([task_id])
+            execution_result = await self.planner.plan([task_id], parent_node_id=parent_trace_id)
 
             if execution_result is not None:
                 return{

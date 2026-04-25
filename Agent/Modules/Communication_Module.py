@@ -90,7 +90,6 @@ class CommunicationModule:
             t_desc = documents[i]
             task_catalog += f"- HTN_TASK_ID: {t_id} | Description: {t_desc}\n"
         
-
         # This prompt asks Gemini to act as the Decision Maker
         decision_prompt = f"""
         Role: You are {reciever_id}, deciding how to respond to an incoming message.
