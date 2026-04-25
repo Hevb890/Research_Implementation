@@ -66,7 +66,22 @@ class Agent:
         if decision == "EXECUTE":
             task_id = decision_data.get("htn_task_id")
             print(f"[{self.ID}] Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
-            return self.planner.plan(task_id)
+            
+            execution_result = await self.planner.plan([task_id])
+
+            if execution_result is not None:
+                return{
+                    "decision": "EXECUTE",
+                    "status": "COMPLETED",
+                    "reason": reason,
+                    "returned_data": self.lkb.get_all()
+                }
+            else:
+                return {
+                    "decision": "EXECUTE",
+                    "status": "FAILED",
+                    "reason": "HTN Solver could not find a valid plan."
+                }
         
         elif decision == "COUNTER":
             counter_items = decision_data.get("counter_proposal")

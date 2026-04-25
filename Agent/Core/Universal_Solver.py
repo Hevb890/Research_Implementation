@@ -71,25 +71,26 @@ class HTNSolver:
                     performative = "CFP"
                 )
 
-                if isinstance(negotitation_result, dict) and negotitation_result.get("decision") != "EXECUTE":
-                    global_trace.add_log(self.agent_id, f"Negotitation with {target_agent} FAILED. Backtracking ......")
+                if isinstance(negotitation_result, dict) and negotitation_result.get("status") != "COMPLETED":
+                    returned_data = negotitation_result.get("returned_data", {})
+                    for key, val in returned_data.items():
+                        self.lkb.update_param(key,val)
+
+                    global_trace.add_log(self.agent_id, f"Delegation to  {target_agent} successful. LKB synced")
+                    bridge_node_id = global_trace.add_node(f"Success: {intent}", target_agent, "COMMUNICATION")
+                    global_trace.add_edge(current_node_id, bridge_node_id, label="Synced Result")
+                else:
+                    global_trace.add_log(self.agent_id, f"Delegation to {target_agent} failed. Backtracking")
                     return None
 
 
-                bridge_node_id = global_trace.add_node(f"Message: {intent}", target_agent, "COMMUNICATION")
-                global_trace.add_edge(current_node_id, bridge_node_id, label=f"Agreed terms with {target_agent}")
 
             if parent_node_id:
                 global_trace.add_edge(parent_node_id, current_node_id, label="Atomic Step")
-
-            global_trace.add_log(self.agent_id, f"Resolved primitive task: {current_task}")
             
-            # Recursively solve the rest of the stack
             sub_plan = await self.plan(remaining_tasks, parent_node_id=parent_node_id)
             if sub_plan is not None:
                 return [op] + sub_plan
 
-            return None
-        # 3. Fail/Backtrack if no method or operator works
-        global_trace.add_log(self.agent_id, f"Backtracking: No valid path for {current_task}")
         return None
+       
