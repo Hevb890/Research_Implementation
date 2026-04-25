@@ -68,7 +68,8 @@ class HTNSolver:
                 negotitation_result = await self.agent_ref.speak(
                     recipient_id = target_agent,
                     content = intent,
-                    performative = "CFP"
+                    performative = "CFP",
+                    parent_trace_id = current_node_id
                 )
 
                 if isinstance(negotitation_result, dict) and negotitation_result.get("status") != "COMPLETED":
