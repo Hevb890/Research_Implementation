@@ -3,6 +3,7 @@ from typing import Dict, List, Optional
 from Agent.Modules.Task_Vector_Store import registry
 import datetime
 import json
+import time
 
 class CommunicationModule:
     def __init__(self, api_key, model_id):
@@ -61,39 +62,85 @@ class CommunicationModule:
 
         return message_packet
 
-    def interpret_incoming(self, reciever_id: str, incoming_message:dict, local_lkb: dict):
+    def interpret_incoming(self, reciever_id: str, incoming_message:dict, local_lkb: dict, agent_collection):
         """
         The 'Intention Capture' phase. The receiver uses Gemini to decide 
         whether to accept, counter, or trigger an HTN task.
         """
+
+        # History Management
+        sender_id = incoming_message['sender']
+        thread_key = self._get_thread_key(sender_id, reciever_id)
+        history = self.threads.get(thread_key, [])
+
+        formatted_history = "\n".join([
+            f"{msg['sender']}: {msg['text']} ({msg['performative']})" 
+            for msg in history[-5:]
+        ])
+
+        # RAG Search and Formatting the result
+        query_text = incoming_message['text']
+        search_results = agent_collection.query(query_texts=[query_text], n_results=3)
+        task_catalog = ""
+        metadatas = search_results.get('metadatas', [[]])[0]
+        documents = search_results.get('documents', [[]])[0]
+        
+        for i in range(len(documents)):
+            t_id = metadatas[i].get('task_id', 'Unknown') 
+            t_desc = documents[i]
+            task_catalog += f"- HTN_TASK_ID: {t_id} | Description: {t_desc}\n"
+        
+
         # This prompt asks Gemini to act as the Decision Maker
         decision_prompt = f"""
-        Agent: {reciever_id}
-        Local Knowledge: {local_lkb}
-        Incoming Message: {incoming_message['text']}
+        Role: You are {reciever_id}, deciding how to respond to an incoming message.
+        Conversation History With {sender_id}: {formatted_history if formatted_history else "No Previous Messages"}
+        Local Knowledge (LKB): {json.dumps(local_lkb)}
+        
+        Incoming Message: "{query_text}"
         Performative: {incoming_message['performative']}
 
-        Task:
-        1. Capture the sender's intention.
-        2. Compare it against your Local Knowledge.
-        3. Decide: 
-           - 'EXECUTE': If terms are acceptable, provide the HTN Task ID.
-           - 'COUNTER': If terms are bad, provide new constraints for a counter-offer.
-           - 'REJECT': If impossible.
+        AVAILABLE HTN TASK IDS (Retrieved from your Task Registry):
+        {task_catalog if task_catalog else "No specific tasks found. Consider REJECT or COUNTER."}
+
+        Your Task:
+        1. Determine if the sender's request matches one of your HTN_TASK_IDs.
+        2. If it matches and LKB constraints allow, choose 'EXECUTE'.
+        3. If you need to negotiate terms first, choose 'COUNTER'.
+        4. If the request is impossible or outside your capabilities, choose 'REJECT'.
         
         Return ONLY a JSON object:
         {{
             "decision": "EXECUTE" | "COUNTER" | "REJECT",
-            "reason": "short explanation",
-            "htn_task_id": "ID if EXECUTE, else null",
-            "counter_proposal": "New terms if COUNTER, else null"
+            "reason": "explanation of your logic",
+            "htn_task_id": "The EXACT HTN_TASK_ID from the list above if EXECUTE, else null",
+            "counter_proposal": "New terms/constraints if COUNTER, else null"
         }}
         """
 
-        decision_response = self.client.models.generate_content(
-            model=self.model_id,
-            contents=decision_prompt,
-            config={'response_mime_type': 'application/json'}
-        )
-        
-        return json.loads(decision_response.text)
+        for attempt in range(3):
+            try:
+                response = self.client.models.generate_content(
+                    model=self.model_id,
+                    contents=decision_prompt,
+                    config={'response_mime_type': 'application/json'}
+                )
+                
+                decision_data = json.loads(response.text)
+                
+                if thread_key not in self.threads:
+                    self.threads[thread_key] = []
+                self.threads[thread_key].append({
+                    "sender": reciever_id,
+                    "reciever": sender_id,
+                    "performative": "INTERNAL_DECISION",
+                    "text": f"Decided to {decision_data['decision']} because {decision_data['reason']}",
+                    "timestamp": datetime.datetime.now().isoformat()
+                })
+                
+                return decision_data
+            except Exception as e:
+                if "503" in str(e) and attempt < 2:
+                    time.sleep(2)
+                    continue
+                raise e

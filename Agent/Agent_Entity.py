@@ -57,7 +57,8 @@ class Agent:
         decision_data = self.comm_module.interpret_incoming(
             reciever_id = self.ID,
             incoming_message = incoming_packet,
-            local_lkb = self.lkb.get_all() # Current local knowledge about world
+            local_lkb = self.lkb.get_all(), # Current local knowledge about world
+            agent_collection = self.collection
         )
 
         decision = decision_data.get("decision")
