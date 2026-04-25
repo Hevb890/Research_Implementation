@@ -92,7 +92,7 @@ class CommunicationModule:
 
         decision_response = self.client.models.generate_content(
             model=self.model_id,
-            prompt=decision_prompt,
+            contents=decision_prompt,
             config={'response_mime_type': 'application/json'}
         )
         

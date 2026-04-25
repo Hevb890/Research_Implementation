@@ -52,7 +52,7 @@ class Agent:
         """
 
         print(f"[{self.ID}] Recieved {incoming_packet['performative']} from {incoming_packet['sender']}")
-
+        
         # Ask Gemini to interpret and decide
         decision_data = self.comm_module.interpret_incoming(
             reciever_id = self.ID,
