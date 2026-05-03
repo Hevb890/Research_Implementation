@@ -30,6 +30,11 @@ class HTNSolver:
             agent_id=self.agent_id,
             node_type="Primitive" if is_primitive else "Compound"
         )
+        if parent_node_id:
+            try:
+                global_trace.add_edge(parent_node_id, current_node_id, label="Workflow Link")
+            except Exception as e:
+                global_trace.add_log("SYSTEM", f"GRAPH ERROR: {e}")
 
         # 1. Try to decompose as a Compound Task (Method)
         if is_compound:

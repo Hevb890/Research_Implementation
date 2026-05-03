@@ -67,10 +67,17 @@ class Agent:
 
         if decision == "EXECUTE":
             task_id = decision_data.get("htn_task_id")
-            # print(f"[{self.ID}] Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
+
+            if self.current_high_level_task == task_id:
+                global_trace.add_log(self.ID, f"RECURSION PREVENTED: Task {task_id} already in progress.")
+                return {"status": "IN_PROGRESS", "reason": "Task already executing."}
+
+            self.current_high_level_task = task_id
             global_trace.add_log(self.ID, f"Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
             
             execution_result = await self.planner.plan([task_id], parent_node_id=parent_trace_id)
+
+            self.current_high_level_task = None
 
             if execution_result is not None:
                 return{
@@ -94,10 +101,12 @@ class Agent:
             return await self.speak(
                 recipient_id=incoming_packet['sender'],
                 content = counter_items,
-                performative = "PROPOSE"
+                performative = "PROPOSE",
+                parent_trace_id=parent_trace_id
             )
         
         elif decision == "REJECT":
             # print(f"[{self.ID}] Decision: REJECTED. Reason: {reason}")
             global_trace.add_log(self.ID, f"Decision: REJECTED. Reason: {reason}")
+            self.current_high_level_task = None
             return {"status": "rejected", "reason": reason}

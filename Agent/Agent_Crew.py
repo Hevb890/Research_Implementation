@@ -16,7 +16,7 @@ class AgentCrew:
         if recipient_id in self.agents:
             # We await the recipient's autonomous decision
             # This will return either an 'EXECUTE' status or a 'COUNTER' packet
-            response = await self.agents[recipient_id].accept_remote_planning(message_packet)
+            response = await self.agents[recipient_id].accept_remote_planning(message_packet, parent_trace_id)
             return response
         
         elif recipient_id == "BROADCAST":
