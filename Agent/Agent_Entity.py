@@ -51,7 +51,8 @@ class Agent:
         Handle Autonomous Decision Making and Negotiation
         """
 
-        print(f"[{self.ID}] Recieved {incoming_packet['performative']} from {incoming_packet['sender']}")
+        # print(f"[{self.ID}] Recieved {incoming_packet['performative']} from {incoming_packet['sender']}")
+        global_trace.add_log(self.ID, f"Recieved {incoming_packet['performative']} from {incoming_packet['sender']}")
         
         # Ask Gemini to interpret and decide
         decision_data = self.comm_module.interpret_incoming(
@@ -66,7 +67,8 @@ class Agent:
 
         if decision == "EXECUTE":
             task_id = decision_data.get("htn_task_id")
-            print(f"[{self.ID}] Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
+            # print(f"[{self.ID}] Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
+            global_trace.add_log(self.ID, f"Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
             
             execution_result = await self.planner.plan([task_id], parent_node_id=parent_trace_id)
 
@@ -86,7 +88,8 @@ class Agent:
         
         elif decision == "COUNTER":
             counter_items = decision_data.get("counter_proposal")
-            print(f"[{self.ID}] Decision: NEGOTIATING. Reason: {reason}")
+            # print(f"[{self.ID}] Decision: NEGOTIATING. Reason: {reason}")
+            global_trace.add_log(self.ID, f"Decision: NEGOTIATING. Reason: {reason}")
 
             return await self.speak(
                 recipient_id=incoming_packet['sender'],
@@ -95,5 +98,6 @@ class Agent:
             )
         
         elif decision == "REJECT":
-            print(f"[{self.ID}] Decision: REJECTED. Reason: {reason}")
+            # print(f"[{self.ID}] Decision: REJECTED. Reason: {reason}")
+            global_trace.add_log(self.ID, f"Decision: REJECTED. Reason: {reason}")
             return {"status": "rejected", "reason": reason}

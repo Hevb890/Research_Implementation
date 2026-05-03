@@ -36,3 +36,4 @@ class TriggeringModule:
         
         finally:
             self.active_tasks.remove(task_id)
+

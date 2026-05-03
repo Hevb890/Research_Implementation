@@ -13,6 +13,11 @@ class CommunicationModule:
         self.client = genai.Client(api_key=api_key)
         self.model_id = model_id
         self.threads: Dict[tuple, List[dict]] = {}
+        self.negotation_count = {}
+
+    def update_counter(self, thread_id):
+        self.negotation_count[thread_id] = self.negotation_count.get(thread_id, 0) + 1
+        return self.negotation_count[thread_id]
 
     def _get_thread_key(self, sender:str, reciever: str) -> tuple:
         return tuple(sorted([sender, reciever]))
@@ -24,6 +29,7 @@ class CommunicationModule:
         """
         thread_key = self._get_thread_key(sender_id, reciever_id)
         history = self.threads.get(thread_key,[])
+        current_round = self.update_counter(thread_key)
 
         # Prompt Construction
         prompt = f"""
@@ -41,26 +47,46 @@ class CommunicationModule:
         If this is a 'PROPOSE', explain WHY you are offering these terms based on your constraints.
         If this is an 'ACCEPT', confirm the final parameters.
         """
+        if current_round >= 3:
+            enforcement_instruction = """
+            CRITICAL: This is the 3rd and FINAL round of negotiation. 
+            You are no longer allowed to use the 'NEGOTIATING' decision.
+            If the current terms are unacceptable or missing mandatory requirements 
+            (like transportation), you MUST return 'REJECT'.
+            """
+        else:
+            enforcement_instruction = "You are in negotiation round {current_round}. Aim for alignment."
 
-        # Generate a message via Gemini
-        response = self.client.models.generate_content(
-            model=self.model_id, 
-            contents=prompt
-        )
+     
+        full_prompt = prompt + enforcement_instruction
 
-        message_packet = {
-            "sender": sender_id,
-            "reciever": reciever_id,
-            "performative": performative,
-            "text": response.text.strip(),
-            "timestamp": datetime.datetime.now().isoformat()
-        }
-        
-        if thread_key not in self.threads:
-            self.threads[thread_key] = []
-        self.threads[thread_key].append(message_packet)
 
-        return message_packet
+        for attemp_generate in range(3):
+            try:
+                # Generate a message via Gemini
+                response = self.client.models.generate_content(
+                    model=self.model_id, 
+                    contents=full_prompt
+                )
+
+                message_packet = {
+                    "sender": sender_id,
+                    "reciever": reciever_id,
+                    "performative": performative,
+                    "text": response.text.strip(),
+                    "timestamp": datetime.datetime.now().isoformat()
+                }
+                
+                if thread_key not in self.threads:
+                    self.threads[thread_key] = []
+                self.threads[thread_key].append(message_packet)
+
+                return message_packet
+            except Exception as e:
+                if "503" in str(e) and attemp_generate < 2:
+                    time.sleep(6)
+                    continue
+                raise e
 
     def interpret_incoming(self, reciever_id: str, incoming_message:dict, local_lkb: dict, agent_collection):
         """
@@ -139,7 +165,9 @@ class CommunicationModule:
                 
                 return decision_data
             except Exception as e:
+                # Debugging
+                print(f"Error = {e}")
                 if "503" in str(e) and attempt < 2:
-                    time.sleep(2)
+                    time.sleep(6)
                     continue
                 raise e

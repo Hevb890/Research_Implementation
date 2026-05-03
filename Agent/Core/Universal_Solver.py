@@ -72,7 +72,7 @@ class HTNSolver:
                     parent_trace_id = current_node_id
                 )
 
-                if isinstance(negotitation_result, dict) and negotitation_result.get("status") != "COMPLETED":
+                if isinstance(negotitation_result, dict) and negotitation_result.get("status") == "COMPLETED":
                     returned_data = negotitation_result.get("returned_data", {})
                     for key, val in returned_data.items():
                         self.lkb.update_param(key,val)
@@ -81,7 +81,7 @@ class HTNSolver:
                     bridge_node_id = global_trace.add_node(f"Success: {intent}", target_agent, "COMMUNICATION")
                     global_trace.add_edge(current_node_id, bridge_node_id, label="Synced Result")
                 else:
-                    global_trace.add_log(self.agent_id, f"Delegation to {target_agent} failed. Backtracking")
+                    global_trace.add_log(self.agent_id, f"Negotiation limit reached or rejected. Backtracking.")
                     return None
 
 

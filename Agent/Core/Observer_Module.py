@@ -1,5 +1,3 @@
-import uuid
-import asyncio
 from Agent.Core.Trace_Logger import global_trace
 
 class Observer:
@@ -8,7 +6,6 @@ class Observer:
         self.triggering_module = triggering_module
         self.lkb = lkb
         self.conditional_function = conditional_function
-        # Format: { "variable_name": ("htn_task_id", priority) }
         self.subscriptions = {}
 
     async def on_update_received(self, var_name, new_value):
