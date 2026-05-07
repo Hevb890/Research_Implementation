@@ -140,4 +140,5 @@ my_crew.add_agent(agent_stock)
 my_crew.add_agent(agent_proc)
 my_crew.add_agent(agent_log)
 
-agent_stock.observer.subscriptions = {"item_sku_101": ("MONITOR_STOCK", 1)}
+
+agent_stock.observer.subscriptions = {"item_sku_101"}

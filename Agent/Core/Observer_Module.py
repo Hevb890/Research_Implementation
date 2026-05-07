@@ -17,7 +17,6 @@ class Observer:
         
         # 2. Check if the agent is monitoring this variable
         if var_name in self.subscriptions:
-            task_id, priority = self.subscriptions[var_name]
 
             # 3. Evaluate the Triggering Condition
             is_triggered = False
@@ -31,16 +30,18 @@ class Observer:
                     node_type="ENVIRONMENT"
                 )
                 
-                global_trace.add_log(self.agent_id, f"Observation triggered planning for {task_id}")
+                global_trace.add_log(self.agent_id, f"Observation detected for {var_name}")
 
+                context = self.lkb.get_all()
                 # 4. Trigger the Planning Phase (MUST AWAIT)
                 # Since _activate internally calls solver.plan(), it is now a coroutine.
-                await self.triggering_module._activate(task_id, event_node_id)
+                await self.triggering_module.evaluate_and_trigger(context, event_node_id)
                 
                 return {"message": "Success"}
             else:
                 global_trace.add_log(self.agent_id, f"Observation {var_name} updated, but planning constraints not met.")
                 return {"message": "Error"}
 
-    def subscribe(self, var_name, task_id, priority=10):
-        self.subscriptions[var_name] = (task_id, priority)
+    def subscribe(self, var_name):
+        if var_name in self.subscriptions:
+            self.subscribe.append(var_name)
