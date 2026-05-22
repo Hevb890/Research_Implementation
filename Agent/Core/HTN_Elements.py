@@ -256,8 +256,6 @@ class Operator:
                 return False, pre.name
         return True, None
  
-    # ── ③ Effect application ───────────────────────────────────
- 
     def apply_effects(self, lkb, result=None) -> list:
         """
         Write all declared effects into LKB after invoke() succeeds.
@@ -336,6 +334,296 @@ class Method:
     def __repr__(self):
         return f"Method(name={self.name!r}, target={self.target_task!r})"
         
+class ConstraintLearner:
+    """
+    Records constraint failure history and derives new constraints
+    from observed patterns.
+ 
+    Parameters
+    ----------
+    lkb              : LocalKnowledgeBase
+                       Failure history is stored here under "acl:" keys.
+    agent_id         : str
+                       Used for trace logging.
+    max_snapshots    : int (default 50)
+                       Cap per (task, constraint) pair to bound memory.
+ 
+    Usage
+    -----
+    # Build once, pass to HTNSolver and TriggeringModule
+    learner = ConstraintLearner(lkb, agent_id="BUYER_AGENT")
+ 
+    # Recording (called automatically by solver + trigger):
+    learner.record_failure("CHARGE_BUYER", "gateway_online", lkb)
+ 
+    # Analysis:
+    patterns = learner.get_failure_patterns("CHARGE_BUYER", "gateway_online")
+    # → {"gateway_status": {"DOWN": 8, "TIMEOUT": 2}}
+ 
+    # Prompt for Gemini:
+    prompt = learner.build_gemini_prompt("CHARGE_BUYER", "gateway_online")
+ 
+    # Auto-derived constraints ready to inject into propagator:
+    new_constraints = learner.suggest_new_constraints("CHARGE_BUYER")
+    for task_id, tc in new_constraints:
+        propagator.register(task_id, [tc])
+
+    """
+        
+    KEY_PREFIX = "acl:failure"
+
+    def __init__(self, lkb, agent_id: str, max_snapshots: int = 50):
+        self.lkb = lkb
+        self.agent_id = agent_id
+        self.max_snapshots = max_snapshots
+
+    def record_failure(self, task_id: str, constraint_name: str, lkb_at_failure) -> None:
+        """
+        Record a constraint failure with the LKB snapshot that
+        caused it.
+ 
+        Snapshots are stored as flat dicts (string keys, primitive
+        values) so they can be serialised and passed to Gemini.
+        The list is capped at max_snapshots to prevent unbounded
+        growth across long-running sessions.
+ 
+        Parameters
+        ----------
+        task_id         : str  - which task/operator failed
+        constraint_name : str  - which named constraint fired
+        lkb_at_failure  : LKB - the LKB instance at the moment of failure
+        """
+        snapshot = self._snapshot(lkb_at_failure)
+        key = self._key(task_id, constraint_name)
+
+        history = self._load(key)
+        history.append(snapshot)
+
+        if len(history) > self.max_snapshots:
+            history = history[-self.max_snapshots:]
+
+        self._save(key, history)
+
+    def get_failure_patterns(self, task_id: str, constraint_name: str) -> dict:
+        """
+        Analyse recorded snapshots for a specific (task, constraint)
+        pair and return the value-frequency distribution of every
+        LKB variable that appeared in those snapshots.
+ 
+        Returns
+        -------
+        dict: { variable_name: { value: count, ... }, ... }
+ 
+        Example output:
+            {
+              "gateway_status": {"DOWN": 8, "TIMEOUT": 2},
+              "stock_level":    {0: 7, 1: 3}
+            }
+ 
+        A variable with one dominant value across many failures
+        is a strong candidate for a new learned constraint:
+            "gateway_status must not be DOWN before CHARGE_BUYER"
+        """
+
+        history = self._load(self._key(task_id, constraint_name))
+
+        if not history:
+            return {}
+        
+        patterns: dict = {}
+
+        for snapshots in history:
+            for var, val in snapshots.items():
+                if var.startswith("acl:") or val in None:
+                    continue
+                hashable_val = str(val)
+                if var not in patterns:
+                    patterns[var] = {}
+                patterns[var][hashable_val] = patterns[var].get(hashable_val,0) + 1
+        return patterns
+    
+    def get_all_failure_counts(self) -> dict:
+        """
+        Return a summary of how many failures have been recorded
+        per (task_id, constraint_name) pair.
+ 
+        Returns
+        -------
+        dict: { "TASK_ID::CONSTRAINT": count, ... }
+        """
+
+        summary = {}
+        try:
+            if hasattr(self.lkb, '_params'):
+                for key in self.lkb._params:
+                    if key.startswith(self.KEY_PREFIX + ":"):
+                        parts = key.split(":", 3)   # acl, failure, task, constraint
+                        if len(parts) == 4:
+                            label = f"{parts[2]}::{parts[3]}"
+                            history = self._load(key)
+                            summary[label] = len(history)
+        except Exception:
+            pass
+        return summary
+    
+    def build_gemini_prompt(
+        self,
+        task_id:         str,
+        constraint_name: str,
+        max_examples:    int = 5
+    ) -> str:
+        """
+        Build a prompt for Gemini that describes the failure history
+        and asks for a tighter constraint suggestion.
+ 
+        The caller passes this to CommunicationModule.generate_message()
+        or directly to the Gemini API.
+ 
+        Parameters
+        ----------
+        task_id         : str
+        constraint_name : str
+        max_examples    : int  - number of failure snapshots to include
+ 
+        Returns
+        -------
+        str  - ready-to-send prompt
+        """
+        history  = self._load(self._key(task_id, constraint_name))
+        patterns = self.get_failure_patterns(task_id, constraint_name)
+ 
+        if not history:
+            return (
+                f"No failure history recorded for task='{task_id}' "
+                f"constraint='{constraint_name}'."
+            )
+ 
+        examples = history[:max_examples]
+        examples_str = "\n".join(
+            f"  Example {i+1}: {snap}" for i, snap in enumerate(examples)
+        )
+        patterns_str = "\n".join(
+            f"  {var}: {dist}" for var, dist in patterns.items()
+        )
+ 
+        return (
+            f"You are an HTN planning constraint advisor.\n\n"
+            f"The constraint '{constraint_name}' on task '{task_id}' "
+            f"has failed {len(history)} time(s).\n\n"
+            f"LKB STATE AT FAILURE (up to {max_examples} examples):\n"
+            f"{examples_str}\n\n"
+            f"VARIABLE FREQUENCY ANALYSIS:\n"
+            f"{patterns_str}\n\n"
+            f"Based on this failure history, suggest a tighter Python lambda "
+            f"predicate of the form `lambda lkb: <condition>` that would have "
+            f"correctly blocked these failures. "
+            f"Return ONLY the lambda expression, nothing else."
+        )
+    
+    def suggest_new_constraints(
+        self,
+        task_id:           str,
+        min_failures:      int   = 3,
+        dominance_threshold: float = 0.7
+    ) -> list:
+        """
+        Derive new TaskConstraint objects from failure patterns
+        without requiring Gemini — purely statistical.
+ 
+        Algorithm
+        ---------
+        For each (task_id, constraint_name) pair with >= min_failures:
+          For each variable in the failure snapshots:
+            If one value accounts for >= dominance_threshold of
+            all failures, create a TaskConstraint that blocks that
+            (variable, value) combination.
+ 
+        Parameters
+        ----------
+        task_id              : str
+        min_failures         : int   - ignore patterns with fewer failures
+        dominance_threshold  : float - 0.7 = one value in 70%+ of failures
+ 
+        Returns
+        -------
+        list of (task_id, TaskConstraint) tuples, ready to register:
+            for tid, tc in learner.suggest_new_constraints("CHARGE_BUYER"):
+                propagator.register(tid, [tc])
+        """
+        suggestions = []
+ 
+        try:
+            if not hasattr(self.lkb, '_params'):
+                return suggestions
+ 
+            for key in list(self.lkb._params.keys()):
+                if not key.startswith(f"{self.KEY_PREFIX}:{task_id}:"):
+                    continue
+ 
+                parts = key.split(":", 3)
+                if len(parts) != 4:
+                    continue
+                constraint_name = parts[3]
+ 
+                history = self._load(key)
+                if len(history) < min_failures:
+                    continue
+ 
+                patterns = self.get_failure_patterns(task_id, constraint_name)
+ 
+                for var, value_counts in patterns.items():
+                    total = sum(value_counts.values())
+                    for val, count in value_counts.items():
+                        if count / total >= dominance_threshold:
+                            # This value appears in >= threshold% of failures
+                            # Create a constraint that blocks it
+                            learned_name = f"learned_{task_id}_{var}_not_{val}"
+                            blocking_val = val   # capture for closure
+ 
+                            tc = TaskConstraint(
+                                name      = learned_name,
+                                predicate = lambda lkb, v=var, b=blocking_val: (
+                                    str(lkb.get_param(v)) != b
+                                )
+                            )
+                            suggestions.append((task_id, tc))
+ 
+        except Exception:
+            pass
+ 
+        return suggestions
+
+    def _key(self, task_id: str, constraint_name: str) -> str:
+        return f"{self.KEY_PREFIX}:{task_id}:{constraint_name}"
+ 
+    def _snapshot(self, lkb) -> dict:
+        """Extract a flat, serialisable snapshot of LKB state."""
+        try:
+            if hasattr(lkb, '_params'):
+                return {
+                    k: v for k, v in lkb._params.items()
+                    if not str(k).startswith("acl:")   
+                }
+            return {}
+        except Exception:
+            return {}
+ 
+    def _load(self, key: str) -> list:
+        try:
+            val = self.lkb.get_param(key)
+            return list(val) if isinstance(val, list) else []
+        except Exception:
+            return []
+ 
+    def _save(self, key: str, history: list) -> None:
+        try:
+            self.lkb.update_param(key, history)
+        except Exception:
+            pass
+ 
+    def __repr__(self):
+        counts = self.get_all_failure_counts()
+        return f"ConstraintLearner(pairs_tracked={len(counts)}, agent={self.agent_id})"
     
 
 

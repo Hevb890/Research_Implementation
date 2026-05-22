@@ -2,13 +2,14 @@ from Agent.Core.Trace_Logger import global_trace
 from Agent.Core.HTN_Elements import EffectApplicationError, PreconditionViolation
 
 class HTNSolver:
-    def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref, propogator=None):
+    def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref, propogator=None, learner=None):
         self.methods = domain_methods      
         self.operators = operator_registry  
         self.lkb = lkb       
         self.agent_id = agent_id               
         self.agent_ref = agent_ref
         self.propogator = propogator
+        self.learner = learner
 
 
     async def plan(self, tasks, parent_node_id=None):
@@ -139,11 +140,27 @@ class HTNSolver:
         for method in ranked_methods:
             if not method.is_applicable(self.lkb):
                 global_trace.add_log(self.agent_id, f"Method {method.name} skipped - constraint FAILED")
+
+                if self.learner:
+                    self.learner.record_failure(
+                        task_id = method.target_task,
+                        constraint_name = f"constraint_fn: {method.name}",
+                        lkb_at_failure = self.lkb
+                    )
                 continue
             
             feasible, reason = self._propagate_before_recurse(method)
             if not feasible:
                 global_trace.add_log(self.agent_id, f"Method {method.name} pruned - {reason} (Saved recursion into {len(method.subtasks)} subtasks)")
+                if self.learner and self.propagator:
+                    _, violations = self.propagator.propagate(method.subtasks, self.lkb)
+                    for v in violations:
+                        self.learner.record_failure(
+                            task_id         = v["task"],
+                            constraint_name = v["constraint"],
+                            lkb_at_failure  = self.lkb
+                        )
+
                 continue
 
             current_score = method.score(self.lkb)
@@ -216,7 +233,7 @@ class HTNSolver:
         if not ok:
             global_trace.add_log(
                 self.agent_id,
-                f"[OP③] Operator '{op.task_id}' BLOCKED — "
+                f"[OP] Operator '{op.task_id}' BLOCKED — "
                 f"precondition '{failed_pre}' FAILED at execution time"
             )
             raise PreconditionViolation(op.task_id, failed_pre)

@@ -143,6 +143,19 @@ class TriggeringModule:
                 )
  
                 self.planner.lkb.update_param(failure_key, failure_value)
+
+                if self.learner:
+                    self.learner.record_failure(
+                        task_id         = op.task_id,
+                        constraint_name = failed_pre,
+                        lkb_at_failure  = self.planner.lkb
+                    )
+                    global_trace.add_log(
+                        self.agent.ID,
+                        f"Learner recorded failure: "
+                        f"task='{op.task_id}' constraint='{failed_pre}' "
+                        f"(total={len(self.learner._load(self.learner._key(op.task_id, failed_pre)))})"
+                    )
  
                 global_trace.add_node(
                     label    = f"FAIL: {op.task_id} [{failed_pre}]",
@@ -153,7 +166,7 @@ class TriggeringModule:
                 if hasattr(self.agent, 'observer') and self.agent.observer:
                     global_trace.add_log(
                         self.agent.ID,
-                        f"[④] Firing Observer → '{failure_key}' "
+                        f"Firing Observer → '{failure_key}' "
                         f"(replan depth={replan_depth + 1})"
                     )
                     await self.agent.observer.on_update_received(
