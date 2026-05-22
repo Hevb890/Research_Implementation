@@ -321,15 +321,7 @@ class HTNSolver:
                 )
                 return None
         else:
-            try:
-                await self._execute_operator(op, context=op.params)
-            except PreconditionViolation as e:
-                global_trace.add_log(
-                    self.agent_id,
-                    f"[OP] PreconditionViolation for '{op.task_id}': "
-                    f"'{e.precondition_name}' — returning None for replanning"
-                )
-                return None 
+            pass
                 
  
         if parent_node_id:
