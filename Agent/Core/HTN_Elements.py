@@ -43,7 +43,7 @@ class Effect:
  
     Parameters
     ----------
-    name      : str  – shown in trace logs
+    name      : str  - shown in trace logs
     apply     : callable(lkb, result) -> None
                 Writes the operator's output into LKB.
                 `result` is whatever invoke() returned.
@@ -71,7 +71,7 @@ class Effect:
 
     def apply(self, lkb, result=None) -> None:
         try:
-            self._apply(lkb, result)
+            self.apply(lkb, result)
         except Exception as e:
             raise EffectApplicationError(self.name, e)
     
@@ -101,7 +101,7 @@ class TaskConstraint:
  
     Parameters
     ----------
-    name       : str  – human-readable label shown in trace logs
+    name       : str  - human-readable label shown in trace logs
     predicate  : callable(lkb) -> bool
                  Pure read of LKB. Must NOT modify state.
                  Return True  = this task CAN proceed
@@ -137,7 +137,7 @@ class TaskConstraint:
         return f"TaskConstraint(name={self.name!r})"
 
 
-class ConstraintPropogator:
+class ConstraintPropagator:
     """
     Holds the constraint registry and runs the propagation pass.
  
@@ -167,7 +167,7 @@ class ConstraintPropogator:
     def __init__(self):
         self.registry: dict[str, list[TaskConstraint]] = {}
 
-    def register(self, task_id: str, constraints: list):
+    def _register(self, task_id: str, constraints: list):
         """
         Attach a list of TaskConstraints to a task_id.
         Can be called multiple times; constraints accumulate.
@@ -308,7 +308,7 @@ class Method:
         self.subtasks = subtasks 
         self.constraint_fn = constraint_fn 
         self.sop = sop
-        self.score_fn = score_fn
+        self.score_fn = score_fn if score_fn is not None else (lambda lkb: 0.0)
 
     def score(self, lkb) -> float:
         """
@@ -434,7 +434,7 @@ class ConstraintLearner:
 
         for snapshots in history:
             for var, val in snapshots.items():
-                if var.startswith("acl:") or val in None:
+                if var.startswith("acl:") or val is None:
                     continue
                 hashable_val = str(val)
                 if var not in patterns:

@@ -110,7 +110,7 @@ class TriggeringModule:
             self.active_tasks.discard(task_id)
 
         
-    async def _execute_plan(self, plan: str, task_id: str, origin_node, replan_depth: int):
+    async def _execute_plan(self, plan, task_id: str, origin_node, replan_depth: int):
         """
         Walk the operator list sequentially.
  

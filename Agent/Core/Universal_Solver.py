@@ -2,13 +2,13 @@ from Agent.Core.Trace_Logger import global_trace
 from Agent.Core.HTN_Elements import EffectApplicationError, PreconditionViolation
 
 class HTNSolver:
-    def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref, propogator=None, learner=None):
+    def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref, propagator=None, learner=None):
         self.methods = domain_methods      
         self.operators = operator_registry  
         self.lkb = lkb       
         self.agent_id = agent_id               
         self.agent_ref = agent_ref
-        self.propogator = propogator
+        self.proaogator = propagator
         self.learner = learner
 
 
@@ -46,7 +46,7 @@ class HTNSolver:
                 global_trace.add_log("SYSTEM", f"GRAPH ERROR: {e}")
 
         if is_compound:
-            result = await self._decompose_compund(current_task, remaining_tasks, current_node_id, parent_node_id)
+            result = await self._decompose_compound(current_task, remaining_tasks, current_node_id, parent_node_id)
             if result is not None:
                 return result
             

@@ -5,13 +5,13 @@ from Agent.Core.Trace_Logger import global_trace
 from Agent.Modules.Task_Vector_Store import registry
 
 class Agent:
-    def __init__(self, ID, lkb, methods, operators, trigger_func, comm_module):
+    def __init__(self, ID, lkb, methods, operators, trigger_func, comm_module, propagator=None, learner=None):
         self.ID = ID
         self.lkb = lkb
         self.crew = None
 
         # Initialize the HTN Solver with this agent's logic
-        self.planner = HTNSolver(methods, operators, lkb, self.ID, self)
+        self.planner = HTNSolver(methods, operators, lkb, self.ID, self, propagator, learner)
         self.trigger = TriggeringModule(self.planner, self)
         self.observer = Observer(self.ID, self.trigger, self.lkb, trigger_func)
         self.comm_module = comm_module
@@ -75,23 +75,24 @@ class Agent:
             self.current_high_level_task = task_id
             global_trace.add_log(self.ID, f"Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
             
-            execution_result = await self.planner.plan([task_id], parent_node_id=parent_trace_id)
+            execution_result = await self.trigger._activate([task_id], parent_node_id=parent_trace_id, replan_depth=0)
 
             self.current_high_level_task = None
 
-            if execution_result is not None:
-                return{
-                    "decision": "EXECUTE",
-                    "status": "COMPLETED",
-                    "reason": reason,
-                    "returned_data": self.lkb.get_all()
-                }
-            else:
+            top_level_failure_key = f"{task_id}_failed"
+            if self.lkb.get_param(top_level_failure_key):
                 return {
                     "decision": "EXECUTE",
-                    "status": "FAILED",
-                    "reason": "HTN Solver could not find a valid plan."
+                    "status":   "FAILED",
+                    "reason":   f"Execution failed: {self.lkb.get_param(top_level_failure_key)}"
                 }
+ 
+            return {
+                "decision":     "EXECUTE",
+                "status":       "COMPLETED",
+                "reason":       reason,
+                "returned_data": self.lkb.get_all()
+            }
         
         elif decision == "COUNTER":
             counter_items = decision_data.get("counter_proposal")
