@@ -1,4 +1,5 @@
 from Agent.Core.Trace_Logger import global_trace
+from Agent.Core.HTN_Elements import EffectApplicationError, PreconditionViolation
 
 class HTNSolver:
     def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref, propogator=None):
@@ -144,7 +145,7 @@ class HTNSolver:
             if not feasible:
                 global_trace.add_log(self.agent_id, f"Method {method.name} pruned - {reason} (Saved recursion into {len(method.subtasks)} subtasks)")
                 continue
-            
+
             current_score = method.score(self.lkb)
 
             global_trace.add_log(self.agent_id, f"Applying method -> {method.name} | (Score = {current_score:.3f}) for task {task_id}")
@@ -182,6 +183,85 @@ class HTNSolver:
 
         return None
     
+    async def _execute_operator(self, op, context: dict = None) -> dict:
+        """
+        Execute a single Operator through the full lifecycle:
+ 
+        STEP 1 — PRECONDITION CHECK
+            Reads current LKB. Raises PreconditionViolation if any
+            precondition fails. The caller (_resolve_primitive) catches
+            this and returns None, which propagates as a plan failure
+            that the TriggeringModule can use to trigger replanning.
+ 
+        STEP 2 — INVOKE
+            Calls op.capability.invoke(agent_ref, context).
+            This is where the actual API call or computation happens.
+ 
+        STEP 3 — EFFECT APPLICATION
+            op.apply_effects(lkb, result) writes the output into LKB
+            immediately so downstream operators see fresh state.
+            Failed effects are logged but do not abort the plan.
+ 
+        Returns
+        -------
+        dict with keys:
+            "result"          : raw return value from invoke()
+            "effects_applied" : list of effect names that succeeded
+            "effects_failed"  : list of effect names that failed
+        """
+        context = context or {}
+ 
+        
+        ok, failed_pre = op.check_preconditions(self.lkb)
+        if not ok:
+            global_trace.add_log(
+                self.agent_id,
+                f"[OP③] Operator '{op.task_id}' BLOCKED — "
+                f"precondition '{failed_pre}' FAILED at execution time"
+            )
+            raise PreconditionViolation(op.task_id, failed_pre)
+ 
+        pre_count = len(op.preconditions)
+        if pre_count > 0:
+            global_trace.add_log(
+                self.agent_id,
+                f"[OP] Operator '{op.task_id}' — "
+                f"{pre_count} precondition(s) PASSED ✓"
+            )
+ 
+        global_trace.add_log(
+            self.agent_id,
+            f"[OP] Invoking '{op.task_id}'"
+        )
+        result = op.capability.invoke(self.agent_ref, context)
+
+        if hasattr(result, "__await__"):
+            result = await result
+ 
+        global_trace.add_log(
+            self.agent_id,
+            f"[OP] '{op.task_id}' invoked successfully"
+        )
+
+        effects_failed = op.apply_effects(self.lkb, result)
+ 
+        applied_names = [e.name for e in op.effects if e.name not in effects_failed]
+        if applied_names:
+            global_trace.add_log(
+                self.agent_id,
+                f"[OP] Effects applied to LKB: {applied_names}"
+            )
+        if effects_failed:
+            global_trace.add_log(
+                self.agent_id,
+                f"[OP] WARNING — effects FAILED (LKB may be stale): {effects_failed}"
+            )
+ 
+        return {
+            "result":          result,
+            "effects_applied": applied_names,
+            "effects_failed":  effects_failed,
+        }
 
     
     async def _resolve_primitive(self, task_id, remaining_tasks, current_node_id, parent_node_id):
@@ -240,6 +320,17 @@ class HTNSolver:
                     "Negotiation limit reached or rejected. Backtracking."
                 )
                 return None
+        else:
+            try:
+                await self._execute_operator(op, context=op.params)
+            except PreconditionViolation as e:
+                global_trace.add_log(
+                    self.agent_id,
+                    f"[OP] PreconditionViolation for '{op.task_id}': "
+                    f"'{e.precondition_name}' — returning None for replanning"
+                )
+                return None 
+                
  
         if parent_node_id:
             global_trace.add_edge(parent_node_id, current_node_id, label="Atomic Step")

@@ -1,3 +1,100 @@
+class PreCondition:
+    """
+    A named predicate checked immediately before an Operator
+    calls invoke(). Reads live LKB state at execution time.
+ 
+    Parameters
+    ----------
+    name      : str  – shown in trace logs and error messages
+    predicate : callable(lkb) -> bool
+                Pure read. Must NOT modify state.
+ 
+    Design note
+    -----------
+    Preconditions differ from TaskConstraints (feature ②):
+      TaskConstraint — structural check BEFORE recursion
+                       "will this task be reachable at all?"
+      Precondition   — runtime check AT EXECUTION TIME
+                       "is the world still correct RIGHT NOW?"
+ 
+    Example: FETCH_PRODUCT precondition
+        Precondition(
+            name      = "product_id_known",
+            predicate = lambda lkb: lkb.get_param("product_id") is not None
+        )
+    """
+    def __init__(self, name:str, predicate):
+        self.name = name
+        self.predicate = predicate
+
+    def check(self, lkb) -> bool:
+        try:
+            return bool(self.predicate(lkb))
+        except Exception:
+            return False
+        
+    def __repr__(self):
+        return f"Precondition(name={self.name!r})"
+
+class Effect:
+    """
+    A named state transition applied to the LKB immediately
+    after an Operator's invoke() returns successfully.
+ 
+    Parameters
+    ----------
+    name      : str  – shown in trace logs
+    apply     : callable(lkb, result) -> None
+                Writes the operator's output into LKB.
+                `result` is whatever invoke() returned.
+                Must NOT raise — wrap in try/except internally.
+ 
+    Why result is passed to apply()
+    --------------------------------
+    The operator's return value (e.g. fetched price, stock count,
+    FX rate) is the data that needs to land in LKB so downstream
+    operators can read it. Passing result to apply() means effects
+    don't have to re-read from an external source — they just
+    extract what the operator already returned.
+ 
+    Example: after FETCH_PRODUCT writes product price to LKB
+        Effect(
+            name  = "store_fetched_price",
+            apply = lambda lkb, result: lkb.update_param(
+                "fetched_price", result.get("price", 0)
+            )
+        )
+    """
+    def __init__(self, name:str, apply):
+        self.name = name
+        self.apply = apply
+
+    def apply(self, lkb, result=None) -> None:
+        try:
+            self._apply(lkb, result)
+        except Exception as e:
+            raise EffectApplicationError(self.name, e)
+    
+    def __repr__(self):
+        return f"Effect(name={self.name!r})"
+
+class EffectApplicationError(Exception):
+    """Raised when an Effect's apply() function fails."""
+    def __init__(self, effect_name: str, cause: Exception):
+        self.effect_name = effect_name
+        self.cause       = cause
+        super().__init__(f"Effect '{effect_name}' failed: {cause}")
+ 
+ 
+class PreconditionViolation(Exception):
+    """Raised when a Precondition check fails at execution time."""
+    def __init__(self, op_task_id: str, precondition_name: str):
+        self.op_task_id        = op_task_id
+        self.precondition_name = precondition_name
+        super().__init__(
+            f"Operator '{op_task_id}' precondition '{precondition_name}' failed"
+        )
+
 class TaskConstraint:
     """
     A named feasibility predicate attached to a specific task_id.
@@ -137,10 +234,73 @@ class Capability:
 
 class Operator:
     """A primitive task that the planner can execute."""
-    def __init__(self, task_id, capability, params=None):
+    def __init__(self, task_id, capability, params=None, preconditions=None, effects=None):
         self.task_id = task_id
         self.capability = capability
         self.params = params or {}
+        self.preconditions = preconditions or {}
+        self.effects = effects or {}
+
+    def check_preconditions(self, lkb) -> tuple:
+        """
+        Verify all preconditions against current LKB.
+ 
+        Returns
+        -------
+        (ok: bool, failed_name: str | None)
+ 
+        Called by the executor immediately before invoke().
+        """
+        for pre in self.preconditions:
+            if not pre.check(lkb):
+                return False, pre.name
+        return True, None
+ 
+    # ── ③ Effect application ───────────────────────────────────
+ 
+    def apply_effects(self, lkb, result=None) -> list:
+        """
+        Write all declared effects into LKB after invoke() succeeds.
+ 
+        Parameters
+        ----------
+        lkb    : LocalKnowledgeBase
+        result : whatever invoke() returned (passed to each Effect)
+ 
+        Returns
+        -------
+        list of effect names that FAILED (empty = all succeeded)
+ 
+        Errors are collected rather than raised so partial effects
+        still land in LKB — the caller decides whether to continue.
+        """
+        failed = []
+        for effect in self.effects:
+            try:
+                effect.apply(lkb, result)
+            except EffectApplicationError as e:
+                failed.append(e.effect_name)
+        return failed
+ 
+    def simulate_effects(self, lkb) -> None:
+        """
+        Apply effects with result=None for forward-chain simulation.
+ 
+        Used when the planner wants to reason about what state the
+        world will be in AFTER this operator, without actually
+        calling the capability's external function.
+ 
+        Effects that depend on a real result will gracefully no-op
+        if they safely handle result=None.
+        """
+        self.apply_effects(lkb, result=None)
+ 
+    def __repr__(self):
+        return (
+            f"Operator(task_id={self.task_id!r}, "
+            f"preconditions={len(self.preconditions)}, "
+            f"effects={len(self.effects)})"
+        )
 
 class Method:
     """A compound task that breaks down into subtasks."""
