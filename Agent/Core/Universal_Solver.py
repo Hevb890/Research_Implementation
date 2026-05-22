@@ -1,12 +1,14 @@
 from Agent.Core.Trace_Logger import global_trace
 
 class HTNSolver:
-    def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref):
+    def __init__(self, domain_methods, operator_registry, lkb, agent_id, agent_ref, propogator=None):
         self.methods = domain_methods      
         self.operators = operator_registry  
         self.lkb = lkb       
         self.agent_id = agent_id               
         self.agent_ref = agent_ref
+        self.propogator = propogator
+
 
     async def plan(self, tasks, parent_node_id=None):
         """
@@ -90,10 +92,43 @@ class HTNSolver:
  
         return [method for _, method in scored]
     
+    def _propagate_before_recurse(self, method) -> tuple:
+        """
+        Run the ConstraintPropagator against method.subtasks BEFORE
+        any recursion happens.
+ 
+        Returns
+        -------
+        (feasible: bool, reason: str)
+ 
+        feasible=True  → safe to recurse
+        feasible=False → skip this method, reason explains why
+ 
+        If no propagator is attached, always returns (True, "").
+        """
+        if self.propagator is None:
+            return True, ""
+ 
+        feasible, violations = self.propagator.propagate(
+            method.subtasks, self.lkb
+        )
+ 
+        if not feasible:
+            v = violations[0]   
+            reason = (
+                f"subtask '{v['task']}' violates constraint '{v['constraint']}'"
+            )
+            return False, reason
+ 
+        return True, ""
+    
     async def _decompose_compound(self, task_id, remaining_tasks, current_node_id, parent_node_id):
         """
-            Try each method in score-ranked order.
-            Returns a flat operator list on first success, None if all fail
+        For each ranked method:
+          [B1] Check method.constraint_fn  — original binary gate
+          [B2] Run ConstraintPropagator    — pre-flight subtask check  ← NEW
+          [B3] Recurse into subtasks
+          [B4] Backtrack on failure
         """
 
         global_trace.add_log(self.agent_id,f"Compond task {task_id} - selecting decomposition method")
@@ -104,7 +139,12 @@ class HTNSolver:
             if not method.is_applicable(self.lkb):
                 global_trace.add_log(self.agent_id, f"Method {method.name} skipped - constraint FAILED")
                 continue
-
+            
+            feasible, reason = self._propagate_before_recurse(method)
+            if not feasible:
+                global_trace.add_log(self.agent_id, f"Method {method.name} pruned - {reason} (Saved recursion into {len(method.subtasks)} subtasks)")
+                continue
+            
             current_score = method.score(self.lkb)
 
             global_trace.add_log(self.agent_id, f"Applying method -> {method.name} | (Score = {current_score:.3f}) for task {task_id}")
@@ -141,6 +181,8 @@ class HTNSolver:
         )
 
         return None
+    
+
     
     async def _resolve_primitive(self, task_id, remaining_tasks, current_node_id, parent_node_id):
         """
