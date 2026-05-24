@@ -182,7 +182,7 @@ class ConstraintPropagator:
  
         Parameters
         ----------
-        subtasks : list[str]   – the subtask_id list from a Method
+        subtasks : list[str]   - the subtask_id list from a Method
         lkb      : LocalKnowledgeBase
  
         Returns
