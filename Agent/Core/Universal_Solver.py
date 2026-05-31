@@ -8,7 +8,7 @@ class HTNSolver:
         self.lkb = lkb       
         self.agent_id = agent_id               
         self.agent_ref = agent_ref
-        self.proaogator = propagator
+        self.propagator = propagator
         self.learner = learner
 
 
@@ -301,7 +301,7 @@ class HTNSolver:
  
             negotiation_result = await self.agent_ref.speak(
                 recipient_id   = target_agent,
-                content        = intent,
+                need        = intent,
                 performative   = "CFP",
                 parent_trace_id= current_node_id
             )

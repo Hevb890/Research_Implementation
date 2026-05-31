@@ -23,10 +23,6 @@ SHIPPO_BASE        = "https://api.goshippo.com"
 TAXJAR_BASE        = "https://api.taxjar.com/v2"
 
 
-# FRANKFURTER_ENDPOINT = "https://api.frankfurter.dev/v2/"
-# GO_SHIPOO_API_KEY = "shippo_test_ca6ddac2f3558c0d51f7dfd4e80fb1648a09bc2f"
-# TAXJAR_API_TOKEN = "a5cbce54c820073efa29ee20c40f4921"
-# RESTCOUNTRIES_ENDPOINT = "https://restcountries.com/v3.1"
 
 # STATIC LOOKUP TABLES
 

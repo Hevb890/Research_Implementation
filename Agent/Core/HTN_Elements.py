@@ -151,13 +151,13 @@ class Capability:
 
 class Operator:
     """A primitive task that the planner can execute."""
-    def __init__(self, task_id, capability, params=None, preconditions=None, effects=None, tool_schemas=None):
+    def __init__(self, task_id, capability, params=None, preconditions=None, effects=None, tool_schema=None):
         self.task_id = task_id
         self.capability = capability
         self.params = params or {}
         self.preconditions = preconditions or []
         self.effects = effects or []
-        self.tool_schemas = tool_schemas or self._auto_schema(task_id, params or {})
+        self.tool_schema = tool_schema or self._auto_schema(task_id, params or {})
 
     def _auto_schema(self, task_id: str, params: dict) -> dict:
         def infer_type(value) -> str:
