@@ -3,9 +3,10 @@ from Agent.Core.Triggering_Module import TriggeringModule
 from Agent.Core.Observer_Module import Observer
 from Agent.Core.Trace_Logger import global_trace
 from Agent.Modules.Task_Vector_Store import registry
+import json
 
 class Agent:
-    def __init__(self, ID, lkb, methods, operators, trigger_func, comm_module, propagator=None, learner=None):
+    def __init__(self, ID, lkb, methods, operators, trigger_func, comm_module, propagator=None, learner=None, objective=None):
         self.ID = ID
         self.lkb = lkb
         self.crew = None
@@ -22,28 +23,59 @@ class Agent:
         # Decentralized Knowledge Repo: Initialized once per agent
         self.collection = registry.initialize_agent_repo(self)
 
-    async def speak(self, recipient_id, content, performative="CFP", parent_trace_id=None):
+        self.objective = objective or {}
+        obj_dict = (
+            objective.to_dict()
+            if hasattr(objective, "to_dict")
+            else dict(objective or {})
+        )
+
+        op_schemas = {
+            op.tool_schema["name"]: op.tool_schema
+            for op in operators.values()
+            if hasattr(op, "tool_schema") and op.tool_schema is not None
+        }
+
+        method_schemas = {}
+        for method_list in methods.values():
+            for method in (method_list if isinstance(method_list, list)
+                           else [method_list]):
+                if not hasattr(method, "tool_schema"):
+                    continue
+                schema = method.tool_schema
+                name   = schema.get("name") if schema else None
+                if name and name not in method_schemas:
+                    method_schemas[name] = schema
+ 
+        comm_module.set_agent_context(
+            objective        = obj_dict,
+            tool_schemas     = list(op_schemas.values()),     
+            compound_schemas = list(method_schemas.values()), 
+        )
+
+    async def speak(self, recipient_id, need, performative="CFP", parent_trace_id=None):
         """
         SENDER SIDE: 
         Initiates or Continues a negotation dialogue
         """
-        my_knowledge = self.lkb.get_all()
-
-        message_packet = self.comm_module.generate_message(
-            sender_id = self.ID,
-            reciever_id = recipient_id,
-            performative = performative,
-            content = content,
-            constraints = str(my_knowledge)
-        )
-
         if performative in ["CFP", "PROPOSE"]:
             self.is_waiting = True
         else:
             self.is_waiting = False
-
+ 
+        message_packet = self.comm_module.build_situation_message(
+            sender_id    = self.ID,
+            receiver_id  = recipient_id,
+            performative = performative,
+            lkb_state    = self.lkb.get_all(),
+            need         = need,
+        )
+ 
         if self.crew:
-            return await self.crew.relay_planning_request(self.ID, recipient_id, message_packet, parent_trace_id=parent_trace_id)
+            return await self.crew.relay_planning_request(
+                self.ID, recipient_id, message_packet,
+                parent_trace_id = parent_trace_id,
+            )
         return message_packet
 
     async def accept_remote_planning(self, incoming_packet: dict, parent_trace_id=None):
@@ -51,63 +83,93 @@ class Agent:
         Handle Autonomous Decision Making and Negotiation
         """
 
-        # print(f"[{self.ID}] Recieved {incoming_packet['performative']} from {incoming_packet['sender']}")
-        global_trace.add_log(self.ID, f"Recieved {incoming_packet['performative']} from {incoming_packet['sender']}")
-        
-        # Ask Gemini to interpret and decide
-        decision_data = self.comm_module.interpret_incoming(
-            reciever_id = self.ID,
-            incoming_message = incoming_packet,
-            local_lkb = self.lkb.get_all(), # Current local knowledge about world
-            agent_collection = self.collection
+        global_trace.add_log(
+            self.ID,
+            f"Received {incoming_packet.get('performative','?')} "
+            f"from {incoming_packet.get('sender','?')}"
         )
-
+ 
+        decision_data = self.comm_module.evaluate_situation_with_tools(
+            receiver_id     = self.ID,
+            incoming_packet = incoming_packet,
+            local_lkb       = self.lkb.get_all(),
+        )
+ 
         decision = decision_data.get("decision")
-        reason = decision_data.get("reason")
-
+        reason   = decision_data.get("reason")
+ 
         if decision == "EXECUTE":
             task_id = decision_data.get("htn_task_id")
-
+ 
+            tool_args = decision_data.get("tool_call_args") or {}
+            for k, v in tool_args.items():
+                self.lkb.update_param(k, v)
+ 
             if self.current_high_level_task == task_id:
-                global_trace.add_log(self.ID, f"RECURSION PREVENTED: Task {task_id} already in progress.")
+                global_trace.add_log(
+                    self.ID,
+                    f"RECURSION PREVENTED: Task {task_id} already in progress."
+                )
                 return {"status": "IN_PROGRESS", "reason": "Task already executing."}
-
+ 
+            task_level = decision_data.get("task_level", "compound")
             self.current_high_level_task = task_id
-            global_trace.add_log(self.ID, f"Decision: ACCEPTED. Reason: {reason}. Starting Task: {task_id}")
-            
-            execution_result = await self.trigger._activate([task_id], parent_node_id=parent_trace_id, replan_depth=0)
-
+            global_trace.add_log(
+                self.ID,
+                f"Decision: EXECUTE. "
+                f"Autonomously identified: {task_id} [{task_level}]. "
+                f"Reason: {reason}"
+            )
+           
+ 
+            await self.trigger._activate(
+                task_id      = task_id,
+                origin_node  = parent_trace_id,
+                replan_depth = 0,
+            )
+ 
             self.current_high_level_task = None
-
-            top_level_failure_key = f"{task_id}_failed"
-            if self.lkb.get_param(top_level_failure_key):
+ 
+            if self.lkb.get_param(f"{task_id}_failed"):
                 return {
                     "decision": "EXECUTE",
                     "status":   "FAILED",
-                    "reason":   f"Execution failed: {self.lkb.get_param(top_level_failure_key)}"
+                    "reason":   f"Execution failed: "
+                                f"{self.lkb.get_param(f'{task_id}_failed')}",
                 }
  
             return {
-                "decision":     "EXECUTE",
-                "status":       "COMPLETED",
-                "reason":       reason,
-                "returned_data": self.lkb.get_all()
+                "decision":      "EXECUTE",
+                "status":        "COMPLETED",
+                "reason":        reason,
+                "returned_data": self.lkb.get_all(),
             }
-        
+ 
         elif decision == "COUNTER":
-            counter_items = decision_data.get("counter_proposal")
-            # print(f"[{self.ID}] Decision: NEGOTIATING. Reason: {reason}")
-            global_trace.add_log(self.ID, f"Decision: NEGOTIATING. Reason: {reason}")
-
-            return await self.speak(
-                recipient_id=incoming_packet['sender'],
-                content = counter_items,
-                performative = "PROPOSE",
-                parent_trace_id=parent_trace_id
+            counter = decision_data.get("counter_proposal") or {}
+            global_trace.add_log(
+                self.ID,
+                f"Decision: COUNTER. Reason: {reason}. Terms: {counter}"
             )
-        
+            counter_need = (
+                counter.get("proposed_terms")
+                or f"Counter proposal: {json.dumps(counter)}"
+            )
+            return await self.speak(
+                recipient_id    = incoming_packet["sender"],
+                need            = counter_need,
+                performative    = "PROPOSE",
+                parent_trace_id = parent_trace_id,
+            )
+ 
+   
         elif decision == "REJECT":
-            # print(f"[{self.ID}] Decision: REJECTED. Reason: {reason}")
-            global_trace.add_log(self.ID, f"Decision: REJECTED. Reason: {reason}")
+            global_trace.add_log(
+                self.ID,
+                f"Decision: REJECT. Reason: {reason}"
+            )
             self.current_high_level_task = None
             return {"status": "rejected", "reason": reason}
+ 
+        self.current_high_level_task = None
+        return {"status": "unknown_decision", "reason": str(decision_data)}
