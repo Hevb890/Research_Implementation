@@ -366,20 +366,54 @@ class HTNSolver:
         """
         op = self.operators[task_id]
 
-        # ── Cross-agent communication ─────────────────────────
-        # REQUEST/TALK operators are queued during planning and executed
-        # by TriggeringModule._execute_plan after all prior operators
-        # have run and written their effects to LKB.
-        # During planning, just add to the plan list (fall through to wire graph).
-        # REQUEST/TALK and regular operators are all queued during planning.
-        # Execution happens in TriggeringModule._execute_plan().
-        # REQUEST operators: speak() is called with live LKB in _execute_plan.
-        # Regular operators: precondition + invoke + effects in _execute_plan.
+        # ── Cross-agent communication ──────────────────────────
+        # REQUEST/TALK operators call speak() HERE during planning.
+        # This IS the planning action for inter-agent coordination —
+        # the solver needs the response (EXECUTE/COUNTER/REJECT) to
+        # decide whether to continue planning or backtrack.
+        # The response also syncs the remote agent's LKB state back,
+        # making those values available to remaining subtasks.
         if 'REQUEST' in op.task_id or 'TALK' in op.task_id:
+            target_agent = op.params.get("target_agent", "BROADCAST")
+            intent       = op.params.get("intent", task_id)
+
             global_trace.add_log(
                 self.agent_id,
-                f"Queuing communication operator '{op.task_id}' for execution phase."
+                f"Initiating negotiation with {target_agent} for '{intent}'"
             )
+
+            negotiation_result = await self.agent_ref.speak(
+                recipient_id   = target_agent,
+                need           = intent,
+                performative   = "CFP",
+                parent_trace_id= current_node_id
+            )
+
+            if (isinstance(negotiation_result, dict)
+                    and negotiation_result.get("status") == "COMPLETED"):
+                returned_data = negotiation_result.get("returned_data", {})
+                for key, val in returned_data.items():
+                    self.lkb.update_param(key, val)
+                global_trace.add_log(
+                    self.agent_id,
+                    f"Delegation to {target_agent} succeeded. LKB synced."
+                )
+                bridge_node_id = global_trace.add_node(
+                    f"Success: {intent}", target_agent, "COMMUNICATION"
+                )
+                global_trace.add_edge(
+                    current_node_id, bridge_node_id, label="Synced Result"
+                )
+            elif (isinstance(negotiation_result, dict)
+                  and negotiation_result.get("status") == "IN_PROGRESS"):
+                global_trace.add_log(
+                    self.agent_id, "Negotiation in progress."
+                )
+            else:
+                global_trace.add_log(
+                    self.agent_id, "Negotiation rejected. Backtracking."
+                )
+                return None
 
         # Wire graph
         if parent_node_id:

@@ -193,61 +193,61 @@ class TriggeringModule:
         """
         Online planning and execution — interleaved.
 
-        For each subtask in the method decomposition:
-          - If primitive: execute immediately, then continue
-          - If compound:  recurse online (plan + execute that sub-goal)
+        RESPONSIBILITY SPLIT:
+          Universal_Solver.plan()  — decomposes tasks into operators.
+                                     For REQUEST/TALK: calls speak() inline
+                                     during planning because the response
+                                     (EXECUTE/COUNTER/REJECT) determines
+                                     whether planning can continue.
+                                     This IS planning for inter-agent tasks.
 
-        This mirrors how humans behave: act on the current situation,
-        observe the result, then decide the next step with fresh
-        information — never a complete upfront plan.
+          TriggeringModule         — triggers plan(), then executes ONLY
+                                     the primitive (non-communication)
+                                     operators returned in the plan.
+                                     Does NOT handle REQUEST/TALK — those
+                                     are already resolved by the solver.
 
-        The key consequence: REQUEST/TALK operators fire speak() only
-        after all prior operators in the sequence have executed and
-        written their effects to LKB. The receiver always gets live
-        data, not stale values from before execution started.
+        WHY the solver handles communication during planning:
+          After REQUEST_SELLER the solver receives the seller's LKB state
+          and syncs it back before planning the next subtask. This means
+          EVALUATE_DEAL is planned WITH knowledge of what the seller agreed —
+          not blindly. Communication is part of the planning decision, not
+          a side effect of execution.
+
+        WHY TriggeringModule executes primitives inline:
+          Each primitive operator writes effects to LKB immediately.
+          The solver re-reads LKB after each execution via _select_method
+          so the NEXT method selection is made against the updated world.
+          This is online planning — act, observe, decide next step.
         """
-        # ── Step 1: decompose task → get subtasks from best method ──
-        # Use the solver's DMS + propagation to select the best method
-        # and get its subtask list — but do NOT recurse into subtasks yet.
-        method = self._select_method(task_id)
-        if method is None:
-            # Primitive task — execute directly
-            op = self.planner.operators.get(task_id)
-            if op:
-                await self._execute_single_operator(op, origin_node, replan_depth)
-            else:
-                global_trace.add_log(
-                    self.agent.ID,
-                    f"[online] '{task_id}' not found in methods or operators."
-                )
+        # ── Step 1: plan this task (solver handles REQUEST/TALK inline) ──
+        plan = await self.planner.plan([task_id], parent_node_id=origin_node)
+
+        if not plan:
+            global_trace.add_log(
+                self.agent.ID,
+                f"[online] No plan produced for '{task_id}'."
+            )
             return
 
         global_trace.add_log(
             self.agent.ID,
-            f"[online] Decomposed '{task_id}' → {method.subtasks} "
-            f"via method '{method.name}' (score={method.score(self.planner.lkb):.2f})"
+            f"[online] Plan built ({len(plan)} operators). Executing inline."
         )
 
-        # ── Step 2: execute each subtask inline ─────────────────────
-        for subtask_id in method.subtasks:
-            if subtask_id in self.planner.methods:
-                # Compound subtask — recurse online
-                await self._online_execute(subtask_id, origin_node, replan_depth)
-            elif subtask_id in self.planner.operators:
-                # Primitive subtask — execute immediately
-                op = self.planner.operators[subtask_id]
-                success = await self._execute_single_operator(
-                    op, origin_node, replan_depth
-                )
-                if not success:
-                    # Operator failed — reactive replan fires via Observer
-                    # Stop executing remaining subtasks in this method
-                    return
-            else:
-                global_trace.add_log(
-                    self.agent.ID,
-                    f"[online] Subtask '{subtask_id}' not found — skipping."
-                )
+        # ── Step 2: execute all operators the planner returned ────
+        # The planner owns ALL decisions including communication.
+        # REQUEST/TALK operators were resolved by the solver (speak()
+        # was called, remote agent ran its pipeline, LKB was synced).
+        # TriggeringModule executes every operator without special-casing
+        # REQUEST/TALK — it simply does not know or care about that
+        # distinction. The planner already handled it.
+        for op in plan:
+            success = await self._execute_single_operator(
+                op, origin_node, replan_depth
+            )
+            if not success:
+                return   # failure fires Observer → reactive replan
 
     def _select_method(self, task_id: str):
         """
@@ -303,44 +303,6 @@ class TriggeringModule:
             self.agent.ID,
             f"[online] Executing '{op.task_id}'"
         )
-
-        # ── REQUEST/TALK: inter-agent communication ───────────────
-        if "REQUEST" in op.task_id or "TALK" in op.task_id:
-            target_agent = op.params.get("target_agent", "BROADCAST")
-            intent       = op.params.get("intent", op.task_id)
-
-            global_trace.add_log(
-                self.agent.ID,
-                f"[online] Communication → speak() to {target_agent} "
-                f"with live LKB (effects from prior operators included)"
-            )
-
-            negotiation_result = await self.agent.speak(
-                recipient_id   = target_agent,
-                need           = intent,
-                performative   = "CFP",
-                parent_trace_id= origin_node,
-            )
-
-            if (isinstance(negotiation_result, dict)
-                    and negotiation_result.get("status") == "COMPLETED"):
-                returned_data = negotiation_result.get("returned_data", {})
-                for key, val in returned_data.items():
-                    self.planner.lkb.update_param(key, val)
-                global_trace.add_log(
-                    self.agent.ID,
-                    f"[online] Delegation to {target_agent} succeeded. LKB synced."
-                )
-                return True
-            elif (isinstance(negotiation_result, dict)
-                  and negotiation_result.get("status") == "IN_PROGRESS"):
-                return True
-            else:
-                global_trace.add_log(
-                    self.agent.ID,
-                    f"[online] Negotiation rejected by {target_agent}."
-                )
-                return False
 
         # ── ③ Precondition check ─────────────────────────────────
         ok, failed_pre = op.check_preconditions(self.planner.lkb)
@@ -430,49 +392,6 @@ class TriggeringModule:
                 self.agent.ID,
                 f"[④] Executing operator {i+1}/{len(plan)}: '{op.task_id}'"
             )
-
-            # ── Handle REQUEST/TALK: call speak() with live LKB ──
-            # Communication operators are executed HERE (not during planning)
-            # so that all prior effects have written to LKB first.
-            # e.g. COMPUTE_OFFER writes offered_price before REQUEST_SELLER fires.
-            if "REQUEST" in op.task_id or "TALK" in op.task_id:
-                target_agent = op.params.get("target_agent", "BROADCAST")
-                intent       = op.params.get("intent", op.task_id)
-
-                global_trace.add_log(
-                    self.agent.ID,
-                    f"[④] Communication operator '{op.task_id}' → "
-                    f"speak() to {target_agent} with live LKB"
-                )
-
-                negotiation_result = await self.agent.speak(
-                    recipient_id   = target_agent,
-                    need           = intent,
-                    performative   = "CFP",
-                    parent_trace_id= origin_node,
-                )
-
-                if (isinstance(negotiation_result, dict)
-                        and negotiation_result.get("status") == "COMPLETED"):
-                    returned_data = negotiation_result.get("returned_data", {})
-                    for key, val in returned_data.items():
-                        self.planner.lkb.update_param(key, val)
-                    global_trace.add_log(
-                        self.agent.ID,
-                        f"[④] Delegation to {target_agent} succeeded. LKB synced."
-                    )
-                elif (isinstance(negotiation_result, dict)
-                      and negotiation_result.get("status") == "IN_PROGRESS"):
-                    global_trace.add_log(
-                        self.agent.ID, "Negotiation in progress."
-                    )
-                else:
-                    global_trace.add_log(
-                        self.agent.ID,
-                        f"[④] Negotiation rejected by {target_agent}. Stopping plan."
-                    )
-                    return   # stop execution — negotiation failed
-                continue
 
             # ── STEP 1: Precondition check ───────────────────────
             ok, failed_pre = op.check_preconditions(self.planner.lkb)
