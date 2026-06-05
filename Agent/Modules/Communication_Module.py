@@ -73,6 +73,7 @@ THEORETICAL GROUNDING
 
 import datetime
 import json
+import re
 import time
 from typing import Optional
 
@@ -236,17 +237,31 @@ class CommunicationModule:
         local_lkb:       dict,
     ) -> dict:
         """
-        Agent B autonomously identifies the right action using
-        Gemini function calling against its declared objective.
+        Two-phase evaluation matching FIPA ACL speech act semantics.
 
-        GEMINI FUNCTION CALLING PATTERN:
-          - system_instruction = agent's objective declaration (BDI desire)
-          - tools              = all operator + method tool schemas
-          - tool_config mode   = "ANY" → Gemini must call a function
-          - response parsing   = iterate parts, find part.function_call
+        PHASE 1 — DECISION (natural language, no tools)
+        ─────────────────────────────────────────────────
+        Gemini reads the situation and the agent's objective and
+        decides: EXECUTE, COUNTER, or REJECT.
 
-        No RAG. No task name lookup. Gemini reasons:
-          "Given MY objective + MY available tools → which fits THIS situation?"
+        COUNTER and REJECT are communicative acts — their meaning is
+        in the language. No function is called. Gemini returns a
+        natural language reason/proposal that is sent back to the
+        initiating agent as a PROPOSE or REFUSE performative.
+
+        PHASE 2 — TOOL SELECTION (function calling, only if EXECUTE)
+        ─────────────────────────────────────────────────────────────
+        Only when Phase 1 returns EXECUTE does Gemini call a tool.
+        The tool selection identifies WHICH operator or compound task
+        to invoke — this is the structured commitment that triggers
+        a real state change.
+
+        This matches FIPA ACL:
+          PROPOSE  → natural language counter-proposal
+          REFUSE   → natural language rejection with reason
+          INFORM   → structured tool call (execution result)
+
+        Reference: FIPA SC00029H Contract Net Interaction Protocol
         """
         sender_id  = incoming_packet.get("sender", "UNKNOWN")
         situation  = incoming_packet.get("situation", {})
@@ -254,31 +269,121 @@ class CommunicationModule:
         history    = self.threads.get(thread_key, [])
         round_num  = self.negotation_count.get(thread_key, 0)
 
-        # ── 1. Build function declarations for all tools ───────────────
-        all_declarations = self._build_function_declarations(round_num)
-
-        gemini_tools = types.Tool(function_declarations=all_declarations)
-
-        # ── 2. System instruction = this agent's objective ─────────────
         system_instruction = self._build_objective_system_prompt(
             receiver_id, local_lkb, round_num
         )
 
-        # ── 3. User content = incoming situation ───────────────────────
-        user_content = (
+        # ── PHASE 1: Natural language decision ────────────────────────
+        # Build a readable summary of available tools so the agent
+        # knows what it can actually do before deciding EXECUTE/COUNTER/REJECT
+        compound_tools  = [
+            f"  - {name}: {s.get('description','')[:80]}"
+            for name, s in self._compound_schemas.items()
+        ]
+        primitive_tools = [
+            f"  - {name}: {s.get('description','')[:80]}"
+            for name, s in self._primitive_schemas.items()
+            if name not in ("counter_proposal", "reject")
+        ]
+        tools_summary = ""
+        if compound_tools:
+            tools_summary += "Goal-level capabilities (full pipelines):\n"
+            tools_summary += "\n".join(compound_tools) + "\n"
+        if primitive_tools:
+            tools_summary += "Step-level capabilities (single actions):\n"
+            tools_summary += "\n".join(primitive_tools)
+
+        decision_prompt = (
             f"You have received this situation from {sender_id}:\n\n"
             f"{json.dumps(situation, indent=2)}\n\n"
-            f"Conversation history (last 3 exchanges):\n"
+            f"Conversation history (last 3):\n"
             f"{self._format_history(history[-3:])}\n\n"
-            f"Based on your objective and the situation above:\n"
-            f"YOU MUST call one of the provided tools. Do not respond with text only.\n"
-            f"- Call the tool that best addresses this situation.\n"
-            f"- Call 'counter_proposal' to negotiate different terms.\n"
-            f"- Call 'reject' if this conflicts with your objective.\n"
-            f"IMPORTANT: Always respond by calling a tool, never with plain text."
+            f"YOUR AVAILABLE CAPABILITIES:\n"
+            f"{tools_summary}\n\n"
+            f"Based on your objective AND your available capabilities above, "
+            f"respond with a JSON object:\n"
+            f"{{\n"
+            f'  "decision": "EXECUTE" | "COUNTER" | "REJECT",\n'
+            f'  "reason": "<natural language explanation>",\n'
+            f'  "counter_proposal": "<natural language proposal if COUNTER, else null>"\n'
+            f"}}\n"
+            f"EXECUTE  = you can fully address this need using one of your capabilities.\n"
+            f"COUNTER  = you can partially help but need different terms.\n"
+            f"REJECT   = this conflicts with your objective constraints and out of your context.\n"
+            f"Only choose EXECUTE if your capabilities above can handle this need.\n"
+            f"Respond ONLY with the JSON object, no other text."
         )
 
-        # ── 4. Gemini function calling call ────────────────────────────
+        decision     = "REJECT"
+        reason       = "Decision phase failed"
+        counter_text = None
+
+        for attempt in range(3):
+            try:
+                phase1_response = self.client.models.generate_content(
+                    model    = self.model_id,
+                    contents = decision_prompt,
+                    config   = types.GenerateContentConfig(
+                        system_instruction = system_instruction,
+                        max_output_tokens  = 300,
+                    ),
+                )
+                raw    = phase1_response.text.strip()
+                parsed = self._extract_json(raw)
+                decision     = parsed.get("decision", "REJECT").upper()
+                reason       = parsed.get("reason", "")
+                counter_text = parsed.get("counter_proposal")
+                break
+            except Exception as e:
+                if attempt < 2:
+                    time.sleep(3)
+                    continue
+                reason = f"Phase 1 error: {e}"
+
+        # ── COUNTER: return natural language proposal ──────────────────
+        if decision == "COUNTER":
+            self._log_thread(thread_key, receiver_id, sender_id,
+                             "COUNTER", f"[NL] {counter_text or reason}")
+            return {
+                "decision":        "COUNTER",
+                "reason":          reason,
+                "htn_task_id":     None,
+                "task_level":      None,
+                "counter_proposal":{"proposed_terms": counter_text, "reason": reason},
+                "tool_call_args":  None,
+            }
+
+        # ── REJECT: return natural language rejection ──────────────────
+        if decision != "EXECUTE":
+            self._log_thread(thread_key, receiver_id, sender_id,
+                             "REJECT", f"[NL] {reason}")
+            return {
+                "decision":        "REJECT",
+                "reason":          reason,
+                "htn_task_id":     None,
+                "task_level":      None,
+                "counter_proposal":None,
+                "tool_call_args":  None,
+            }
+
+        # ── PHASE 2: Tool selection (only for EXECUTE) ─────────────────
+        # Now that Gemini has decided to execute, use function calling
+        # to identify WHICH operator or compound task to invoke.
+        tool_prompt = (
+            f"You decided to EXECUTE for this situation from {sender_id}:\n"
+            f"{json.dumps(situation, indent=2)}\n\n"
+            f"Your reason: {reason}\n\n"
+            f"Now call the specific tool that handles this commitment."
+        )
+
+        all_declarations = self._build_function_declarations(round_num)
+        # Remove counter_proposal and reject — decision already made
+        all_declarations = [
+            d for d in all_declarations
+            if d.name not in ("counter_proposal", "reject")
+        ]
+        gemini_tools = types.Tool(function_declarations=all_declarations)
+
         for attempt in range(3):
             try:
                 config = types.GenerateContentConfig(
@@ -286,183 +391,52 @@ class CommunicationModule:
                     tools              = [gemini_tools],
                     tool_config        = types.ToolConfig(
                         function_calling_config =
-                            types.FunctionCallingConfig(
-                                mode = "AUTO"  # AUTO: Gemini decides; prompt strongly requests a tool call
-                            )
+                            types.FunctionCallingConfig(mode="AUTO")
                     ),
                 )
-
                 response = self.client.models.generate_content(
                     model    = self.model_id,
-                    contents = user_content,
+                    contents = tool_prompt,
                     config   = config,
                 )
-
-                return self._parse_gemini_function_call(
+                result = self._parse_gemini_function_call(
                     response, receiver_id, sender_id, thread_key
                 )
+                # Preserve the Phase 1 natural language reason
+                result["reason"] = reason
+
+                # If Phase 2 returned no task_id (AUTO mode didn't fire a
+                # function call), fall back to the first compound schema —
+                # Phase 1 already confirmed EXECUTE is appropriate.
+                if result.get("decision") == "EXECUTE" and not result.get("htn_task_id"):
+                    if self._compound_schemas:
+                        fallback_task = next(iter(self._compound_schemas))
+                        result["htn_task_id"] = fallback_task
+                        result["task_level"]  = "compound"
+                    elif self._primitive_schemas:
+                        fallback_task = next(iter(self._primitive_schemas))
+                        result["htn_task_id"] = fallback_task
+                        result["task_level"]  = "primitive"
+
+                return result
 
             except Exception as e:
                 if "503" in str(e) and attempt < 2:
                     time.sleep(6)
                     continue
-                # Graceful fallback
+                # Phase 2 failed but Phase 1 said EXECUTE —
+                # fall back to the compound task from subscription
+                self._log_thread(thread_key, receiver_id, sender_id,
+                                 "PHASE2_ERROR", str(e))
+                # Best effort: return EXECUTE with no specific tool
                 return {
-                    "decision":        "REJECT",
-                    "reason":          f"Communication error: {e}",
+                    "decision":        "EXECUTE",
+                    "reason":          reason,
                     "htn_task_id":     None,
-                    "task_level":      None,
+                    "task_level":      "compound",
                     "counter_proposal":None,
                     "tool_call_args":  None,
                 }
-
-    # ── Gemini response parser ─────────────────────────────────────────
-
-    def _parse_gemini_function_call(
-        self, response, receiver_id, sender_id, thread_key
-    ) -> dict:
-        """
-        Parse Gemini's function call response robustly.
-
-        THREE ways Gemini can return a function call:
-          1. response.function_calls       — shortcut list (preferred)
-          2. response.candidates[0].content.parts — iterate for function_call
-          3. candidates empty / blocked   — safety filter or finish_reason issue
-
-        Common causes of empty candidates:
-          - Safety filter blocked the prompt
-          - finish_reason = "MAX_TOKENS" with mode=ANY
-          - Model does not support tool_config mode=ANY (use AUTO instead)
-          - system_instruction too long
-        """
-        # ── Path 1: response.function_calls shortcut ──────────────────
-        # Newer SDK versions expose this directly
-        try:
-            fcs = response.function_calls
-            if fcs:
-                fn_call = fcs[0]
-                return self._dispatch_function_call(
-                    fn_call.name,
-                    dict(fn_call.args) if fn_call.args else {},
-                    receiver_id, sender_id, thread_key
-                )
-        except AttributeError:
-            pass  # older SDK — fall through to Path 2
-
-        # ── Path 2: iterate candidates[0].content.parts ───────────────
-        try:
-            candidate = response.candidates[0]
-
-            # Log finish_reason for debugging
-            finish_reason = getattr(candidate, "finish_reason", None)
-            if finish_reason and str(finish_reason) not in ("1", "STOP"):
-                self._log_thread(
-                    thread_key, receiver_id, sender_id,
-                    "GEMINI_FINISH_REASON",
-                    f"finish_reason={finish_reason} — may explain empty response"
-                )
-
-            parts = candidate.content.parts if candidate.content else []
-            fn_call = None
-            text    = ""
-
-            for part in parts:
-                if hasattr(part, "function_call") and part.function_call:
-                    if part.function_call.name:   # guard against empty name
-                        fn_call = part.function_call
-                        break
-                if hasattr(part, "text") and part.text:
-                    text = part.text
-
-            if fn_call:
-                args = {}
-                try:
-                    args = dict(fn_call.args) if fn_call.args else {}
-                except Exception:
-                    pass
-                return self._dispatch_function_call(
-                    fn_call.name, args, receiver_id, sender_id, thread_key
-                )
-
-            # Parts exist but no function call — Gemini returned text
-            self._log_thread(thread_key, receiver_id, sender_id,
-                             "NO_FUNCTION_CALL",
-                             f"text_response='{text[:200]}' finish={finish_reason}")
-            return {
-                "decision":        "REJECT",
-                "reason":          text or f"No function call (finish_reason={finish_reason})",
-                "htn_task_id":     None,
-                "task_level":      None,
-                "counter_proposal":None,
-                "tool_call_args":  None,
-            }
-
-        except (AttributeError, IndexError) as e:
-            # candidates list is empty — safety block or API issue
-            self._log_thread(thread_key, receiver_id, sender_id,
-                             "EMPTY_CANDIDATES", str(e))
-            return {
-                "decision":        "REJECT",
-                "reason":          f"No candidates returned ({e}). "
-                                   f"Check safety filters or reduce prompt length.",
-                "htn_task_id":     None,
-                "task_level":      None,
-                "counter_proposal":None,
-                "tool_call_args":  None,
-            }
-
-    def _dispatch_function_call(
-        self, tool_name, args, receiver_id, sender_id, thread_key
-    ) -> dict:
-        """Route a resolved function call to COUNTER, REJECT, or EXECUTE."""
-
-        # ── COUNTER ────────────────────────────────────────────────────
-        if tool_name == "counter_proposal":
-            self._log_thread(thread_key, receiver_id, sender_id,
-                             "COUNTER", f"Counter: {args}")
-            return {
-                "decision":        "COUNTER",
-                "reason":          args.get("reason", "Negotiation required"),
-                "htn_task_id":     None,
-                "task_level":      None,
-                "counter_proposal":args,
-                "tool_call_args":  args,
-            }
-
-        # ── REJECT ─────────────────────────────────────────────────────
-        if tool_name == "reject":
-            self._log_thread(thread_key, receiver_id, sender_id,
-                             "REJECT", args.get("reason", "Rejected"))
-            return {
-                "decision":        "REJECT",
-                "reason":          args.get("reason", "Request rejected"),
-                "htn_task_id":     None,
-                "task_level":      None,
-                "counter_proposal":None,
-                "tool_call_args":  args,
-            }
-
-        # ── EXECUTE ────────────────────────────────────────────────────
-        task_id, task_level = self._resolve_task_id(tool_name)
-        self._log_thread(
-            thread_key, receiver_id, sender_id,
-            "EXECUTE",
-            f"Gemini called '{tool_name}' → task={task_id} [{task_level}] "
-            f"args={args}"
-        )
-        return {
-            "decision":        "EXECUTE",
-            "reason":          (
-                f"Situation aligns with objective — "
-                f"Gemini selected '{tool_name}' [{task_level}]"
-            ),
-            "htn_task_id":     task_id,
-            "task_level":      task_level,
-            "counter_proposal":None,
-            "tool_call_args":  args,
-        }
-
-    # ── FunctionDeclaration builder ────────────────────────────────────
 
     def _build_function_declarations(self, round_num: int) -> list:
         """
@@ -553,6 +527,49 @@ class CommunicationModule:
         )
 
     # ── System prompt builder ──────────────────────────────────────────
+
+    def _extract_json(self, raw: str) -> dict:
+        """
+        Robustly extract a JSON object from Gemini text response.
+
+        Handles:
+          1. Markdown fences  — ```json ... ```
+          2. Extra text       — preamble/postamble around the JSON block
+          3. Trailing commas  — {"key": "val",}
+          4. Single quotes    — {'key': 'val'} instead of {"key": "val"}
+          5. Python literals  — None/True/False → null/true/false
+        """
+        raw = raw.strip()
+
+        # 1. Strip markdown fences
+        if "```" in raw:
+            for part in raw.split("```"):
+                part = part.strip()
+                if part.startswith("json"):
+                    part = part[4:].strip()
+                if part.startswith("{"):
+                    raw = part
+                    break
+
+        # 2. Extract first { ... } block
+        brace_start = raw.find("{")
+        brace_end   = raw.rfind("}") + 1
+        if brace_start != -1 and brace_end > brace_start:
+            raw = raw[brace_start:brace_end]
+
+        # 3. Fix trailing commas before } or ]
+        raw = re.sub(r",\s*([}\]])", r"\1", raw)
+
+        # 4. Fix single-quoted keys and values
+        raw = re.sub(r"'([^']+)'\s*:", r'"\1":', raw)
+        raw = re.sub(r":\s*'([^']*)'",  r': "\1"', raw)
+
+        # 5. Python literals to JSON
+        raw = raw.replace("None", "null")
+        raw = raw.replace("True", "true")
+        raw = raw.replace("False", "false")
+
+        return json.loads(raw.strip())
 
     def _build_objective_system_prompt(
         self, agent_id: str, lkb: dict, round_num: int
