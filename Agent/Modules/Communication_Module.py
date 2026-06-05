@@ -223,6 +223,7 @@ class CommunicationModule:
             )
             return response.text.strip()
         except Exception:
+            # NL wrapper is non-critical — fall back to plain text
             return f"{sender_id} → {receiver_id}: {situation['need']}"
 
     # ══════════════════════════════════════════════════════════════════
@@ -301,17 +302,18 @@ class CommunicationModule:
             f"YOUR AVAILABLE CAPABILITIES:\n"
             f"{tools_summary}\n\n"
             f"Based on your objective AND your available capabilities above, "
-            f"respond with a JSON object:\n"
+            f"respond with ONLY a valid JSON object in this exact format:\n"
             f"{{\n"
-            f'  "decision": "EXECUTE" | "COUNTER" | "REJECT",\n'
-            f'  "reason": "<natural language explanation>",\n'
-            f'  "counter_proposal": "<natural language proposal if COUNTER, else null>"\n'
+            f'  "decision": "EXECUTE",\n'
+            f'  "reason": "your explanation here",\n'
+            f'  "counter_proposal": null\n'
             f"}}\n"
+            f"Replace EXECUTE with COUNTER or REJECT if appropriate.\n"
+            f"Replace null with your counter proposal text if decision is COUNTER.\n"
             f"EXECUTE  = you can fully address this need using one of your capabilities.\n"
             f"COUNTER  = you can partially help but need different terms.\n"
             f"REJECT   = this conflicts with your objective constraints and out of your context.\n"
-            f"Only choose EXECUTE if your capabilities above can handle this need.\n"
-            f"Respond ONLY with the JSON object, no other text."
+            f"IMPORTANT: Return ONLY the JSON. No extra text. No | characters. No markdown."
         )
 
         decision     = "REJECT"
@@ -325,7 +327,7 @@ class CommunicationModule:
                     contents = decision_prompt,
                     config   = types.GenerateContentConfig(
                         system_instruction = system_instruction,
-                        max_output_tokens  = 300,
+                        max_output_tokens  = 600,
                     ),
                 )
                 raw    = phase1_response.text.strip()
@@ -335,8 +337,10 @@ class CommunicationModule:
                 counter_text = parsed.get("counter_proposal")
                 break
             except Exception as e:
-                if attempt < 2:
-                    time.sleep(3)
+                err = str(e)
+                if attempt < 2 and ("503" in err or "429" in err or "UNAVAILABLE" in err):
+                    wait = 10 * (attempt + 1)   # 10s, 20s
+                    time.sleep(wait)
                     continue
                 reason = f"Phase 1 error: {e}"
 
@@ -421,8 +425,10 @@ class CommunicationModule:
                 return result
 
             except Exception as e:
-                if "503" in str(e) and attempt < 2:
-                    time.sleep(6)
+                err = str(e)
+                if attempt < 2 and ("503" in err or "429" in err or "UNAVAILABLE" in err):
+                    wait = 10 * (attempt + 1)
+                    time.sleep(wait)
                     continue
                 # Phase 2 failed but Phase 1 said EXECUTE —
                 # fall back to the compound task from subscription
@@ -569,7 +575,26 @@ class CommunicationModule:
         raw = raw.replace("True", "true")
         raw = raw.replace("False", "false")
 
-        return json.loads(raw.strip())
+        # 6. Attempt to parse — if truncated, try to salvage
+        try:
+            return json.loads(raw.strip())
+        except json.JSONDecodeError:
+            # Truncation recovery: close any open string then close the object
+            # e.g. {"decision": "EXECUTE", "reason": "I can handle
+            # becomes {"decision": "EXECUTE", "reason": "I can handle"}
+            salvaged = raw.strip()
+            # Count unmatched quotes to detect open string
+            # Simple heuristic: if odd number of " after stripping escaped ones
+            clean = salvaged.replace('\\"', '')
+            open_string = clean.count('"') % 2 != 0
+            if open_string:
+                salvaged = salvaged + '"'
+            # Remove trailing comma if present
+            salvaged = re.sub(r",\s*$", "", salvaged.rstrip())
+            # Close the object
+            if not salvaged.endswith("}"):
+                salvaged = salvaged + "}"
+            return json.loads(salvaged)
 
     def _build_objective_system_prompt(
         self, agent_id: str, lkb: dict, round_num: int

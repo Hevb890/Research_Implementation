@@ -233,6 +233,21 @@ class Agent:
             for k, v in tool_args.items():
                 self.lkb.update_param(k, v)
 
+            # Also write the situation context from the incoming packet
+            # so key values (e.g. offered_price, product_id) are available
+            # to the receiver's operators via their preconditions.
+            situation_ctx = incoming_packet.get("situation", {}).get("context", {})
+            written_keys  = []
+            for k, v in situation_ctx.items():
+                if self.lkb.get_param(k) is None:
+                    self.lkb.update_param(k, v)
+                    written_keys.append(k)
+            if written_keys:
+                global_trace.add_log(
+                    self.ID,
+                    f"[accept] Written from situation context to LKB: {written_keys}"
+                )
+
             if self.current_high_level_task == task_id:
                 global_trace.add_log(
                     self.ID,
