@@ -93,11 +93,23 @@ class HTNSolver:
 
     async def plan(self, tasks, parent_node_id=None):
         """
-        Recursively decompose tasks into a flat list of Operators.
-        Returns list[Operator] on success, None on total failure.
+        Unified planning process: decomposition + execution + communication.
+
+        Planning in this framework is a single recursive process:
+          - Compound task  → select method (DMS+CP) → recurse into subtasks
+          - Primitive task → execute inline (precondition → invoke → effects)
+          - REQUEST/TALK   → communicate inline (speak() → remote runs → LKB synced)
+
+        Each step updates the LKB immediately. The next decision is made
+        against the current world state — not the state at planning start.
+        This is online planning: decompose, act, observe, continue.
+
+        Returns True on success, False/None on failure.
+        Backtracking still works: if a method's subtasks fail, the solver
+        tries the next ranked method with the current LKB state.
         """
         if not tasks:
-            return []
+            return True   # all tasks completed
 
         current_task    = tasks[0]
         remaining_tasks = tasks[1:]
@@ -126,18 +138,18 @@ class HTNSolver:
                 global_trace.add_log("SYSTEM", f"GRAPH ERROR: {e}")
 
         if is_compound:
-            result = await self._decompose_compound(
+            success = await self._decompose_compound(
                 current_task, remaining_tasks, current_node_id, parent_node_id
             )
-            if result is not None:
-                return result
+            if success:
+                return True
 
         if is_primitive:
             return await self._resolve_primitive(
                 current_task, remaining_tasks, current_node_id, parent_node_id
             )
 
-        return None
+        return False
 
     # ──────────────────────────────────────────────────────────
     # ① DYNAMIC METHOD SELECTION
@@ -245,7 +257,7 @@ class HTNSolver:
                     remaining_tasks, parent_node_id=parent_node_id
                 )
                 if remaining_plan is not None:
-                    return sub_plan + remaining_plan
+                    return True
 
             # [B4] Backtrack
             global_trace.add_log(
@@ -257,7 +269,7 @@ class HTNSolver:
             self.agent_id,
             f"[DMS][CP] No viable method found for '{task_id}'"
         )
-        return None
+        return False
 
     # ──────────────────────────────────────────────────────────
     # ③ NEW: OPERATOR EXECUTION  — preconditions + effects
@@ -415,13 +427,51 @@ class HTNSolver:
                 )
                 return None
 
+        # ── Execute operator inline ───────────────────────────
+        # Precondition check → invoke → apply effects → LKB updated
+        ok, failed_pre = op.check_preconditions(self.lkb)
+        if not ok:
+            global_trace.add_log(
+                self.agent_id,
+                f"Precondition '{failed_pre}' failed for '{op.task_id}' — backtracking"
+            )
+            self.lkb.update_param(f"{op.task_id}_failed", failed_pre)
+            return False
+
+        try:
+            if hasattr(self.lkb, 'state'):
+                lkb_dict = dict(self.lkb.state)
+            elif hasattr(self.lkb, 'get_all'):
+                lkb_dict = self.lkb.get_all()
+            else:
+                lkb_dict = {}
+
+            context = {**op.params, **lkb_dict}
+            result  = op.capability.invoke(self.agent_ref, context)
+            if hasattr(result, "__await__"):
+                result = await result
+
+            failed_fx = op.apply_effects(self.lkb, result)
+            applied   = [e.name for e in op.effects if e.name not in failed_fx]
+            if applied:
+                global_trace.add_log(
+                    self.agent_id,
+                    f"'{op.task_id}' executed. Effects → LKB: {applied}"
+                )
+            else:
+                global_trace.add_log(
+                    self.agent_id, f"'{op.task_id}' executed."
+                )
+        except Exception as e:
+            global_trace.add_log(
+                self.agent_id, f"'{op.task_id}' raised error: {e}"
+            )
+            self.lkb.update_param(f"{op.task_id}_error", str(e))
+            return False
+
         # Wire graph
         if parent_node_id:
             global_trace.add_edge(parent_node_id, current_node_id, label="Atomic Step")
 
-        # Recurse on remaining tasks
-        sub_plan = await self.plan(remaining_tasks, parent_node_id=parent_node_id)
-        if sub_plan is not None:
-            return [op] + sub_plan
-
-        return None
+        # Continue with remaining tasks — LKB now reflects this operator's effects
+        return await self.plan(remaining_tasks, parent_node_id=parent_node_id)
