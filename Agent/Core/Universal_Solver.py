@@ -272,94 +272,7 @@ class HTNSolver:
         return False
 
     # ──────────────────────────────────────────────────────────
-    # ③ NEW: OPERATOR EXECUTION  — preconditions + effects
-    # ──────────────────────────────────────────────────────────
-
-    async def _execute_operator(self, op, context: dict = None) -> dict:
-        """
-        Execute a single Operator through the full ③ lifecycle:
-
-        STEP 1 — PRECONDITION CHECK
-            Reads current LKB. Raises PreconditionViolation if any
-            precondition fails. The caller (_resolve_primitive) catches
-            this and returns None, which propagates as a plan failure
-            that the TriggeringModule can use to trigger replanning.
-
-        STEP 2 — INVOKE
-            Calls op.capability.invoke(agent_ref, context).
-            This is where the actual API call or computation happens.
-
-        STEP 3 — EFFECT APPLICATION
-            op.apply_effects(lkb, result) writes the output into LKB
-            immediately so downstream operators see fresh state.
-            Failed effects are logged but do not abort the plan.
-
-        Returns
-        -------
-        dict with keys:
-            "result"          : raw return value from invoke()
-            "effects_applied" : list of effect names that succeeded
-            "effects_failed"  : list of effect names that failed
-        """
-        context = context or {}
-
-        # ── STEP 1: Precondition check ─────────────────────────
-        ok, failed_pre = op.check_preconditions(self.lkb)
-        if not ok:
-            global_trace.add_log(
-                self.agent_id,
-                f"[OP③] Operator '{op.task_id}' BLOCKED — "
-                f"precondition '{failed_pre}' FAILED at execution time"
-            )
-            raise PreconditionViolation(op.task_id, failed_pre)
-
-        pre_count = len(op.preconditions)
-        if pre_count > 0:
-            global_trace.add_log(
-                self.agent_id,
-                f"[OP③] Operator '{op.task_id}' — "
-                f"{pre_count} precondition(s) PASSED ✓"
-            )
-
-        # ── STEP 2: Invoke ─────────────────────────────────────
-        global_trace.add_log(
-            self.agent_id,
-            f"[OP③] Invoking '{op.task_id}'"
-        )
-        result = op.capability.invoke(self.agent_ref, context)
-
-        # Handle awaitables (async capability functions)
-        if hasattr(result, "__await__"):
-            result = await result
-
-        global_trace.add_log(
-            self.agent_id,
-            f"[OP③] '{op.task_id}' invoked successfully"
-        )
-
-        # ── STEP 3: Effect application ─────────────────────────
-        effects_failed = op.apply_effects(self.lkb, result)
-
-        applied_names = [e.name for e in op.effects if e.name not in effects_failed]
-        if applied_names:
-            global_trace.add_log(
-                self.agent_id,
-                f"[OP③] Effects applied to LKB: {applied_names}"
-            )
-        if effects_failed:
-            global_trace.add_log(
-                self.agent_id,
-                f"[OP③] WARNING — effects FAILED (LKB may be stale): {effects_failed}"
-            )
-
-        return {
-            "result":          result,
-            "effects_applied": applied_names,
-            "effects_failed":  effects_failed,
-        }
-
-    # ──────────────────────────────────────────────────────────
-    # PRIMITIVE TASK RESOLUTION  (updated to use _execute_operator)
+    # PRIMITIVE TASK RESOLUTION
     # ──────────────────────────────────────────────────────────
 
     async def _resolve_primitive(
@@ -368,13 +281,11 @@ class HTNSolver:
         """
         Resolve a primitive task.
 
-        TALK/REQUEST operators still trigger cross-agent negotiation
-        (unchanged). All other operators now go through
-        _execute_operator() which enforces the ③ lifecycle.
-
-        If a PreconditionViolation is raised during execution
-        the operator is treated as a plan failure — None is returned
-        so the solver backtracks and the TriggeringModule can replan.
+        REQUEST/TALK: speak() called inline — this IS the planning
+        action for inter-agent tasks. The solver needs the response
+        to decide whether to continue or backtrack.
+        All other primitives: precondition → invoke → effects inline.
+        Returns True on success, False on failure.
         """
         op = self.operators[task_id]
 
