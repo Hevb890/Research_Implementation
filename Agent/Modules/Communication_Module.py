@@ -79,6 +79,7 @@ from typing import Optional
 
 from google import genai
 from google.genai import types
+from Agent.Core.Trace_Logger import global_trace
 
 
 class CommunicationModule:
@@ -94,22 +95,20 @@ class CommunicationModule:
     def __init__(self, api_key: str, model_id: str = "gemini-2.5-flash"):
         self.client   = genai.Client(api_key=api_key)
         self.model_id = model_id
-        self.threads          = {}   # thread_key → [message, ...]
-        self.negotation_count = {}   # thread_key → int
-
-        # Set by set_agent_context()
+        self.threads          = {}   
+        self.negotation_count = {}   
         self.agent_objective   = {}
-        self.tool_schemas      = []   # merged list (primitive + compound)
-        self._compound_schemas = {}   # task_id → schema dict
-        self._primitive_schemas= {}   # task_id → schema dict
+        self.tool_schemas      = []   
+        self._compound_schemas = {}   
+        self._primitive_schemas= {}   
 
     # ── Context wiring ─────────────────────────────────────────────────
 
     def set_agent_context(
         self,
         objective:        dict,
-        tool_schemas:     list,           # Operator schemas (primitive)
-        compound_schemas: list = None,    # Method schemas  (compound)
+        tool_schemas:     list,           
+        compound_schemas: list = None,    
     ):
         """
         Called once from Agent.__init__.
@@ -168,7 +167,6 @@ class CommunicationModule:
         thread_key    = self._get_thread_key(sender_id, receiver_id)
         current_round = self.update_counter(thread_key)
         history       = self.threads.get(thread_key, [])
-
         # Strip internal keys from LKB before sharing
         shareable = {
             k: v for k, v in lkb_state.items()
@@ -189,6 +187,7 @@ class CommunicationModule:
         # Natural language wrapper for trace log
         nl_text = self._generate_nl_wrapper(sender_id, receiver_id,
                                              situation, history)
+        global_trace.add_log(sender_id,f"sender: {sender_id} , reciever: {receiver_id}, message: {nl_text}")
 
         packet = {
             "sender":      sender_id,
@@ -219,7 +218,7 @@ class CommunicationModule:
             response = self.client.models.generate_content(
                 model    = self.model_id,
                 contents = prompt,
-                config   = types.GenerateContentConfig(max_output_tokens=120),
+                config   = types.GenerateContentConfig(),
             )
             return response.text.strip()
         except Exception:
@@ -348,6 +347,8 @@ class CommunicationModule:
         if decision == "COUNTER":
             self._log_thread(thread_key, receiver_id, sender_id,
                              "COUNTER", f"[NL] {counter_text or reason}")
+            
+            global_trace.add_log(sender_id, f"sender: {sender_id} , reciever: {receiver_id} , counter_reason: {reason} , counter_text: {counter_text}")
             return {
                 "decision":        "COUNTER",
                 "reason":          reason,
@@ -356,11 +357,15 @@ class CommunicationModule:
                 "counter_proposal":{"proposed_terms": counter_text, "reason": reason},
                 "tool_call_args":  None,
             }
+        
+
 
         # ── REJECT: return natural language rejection ──────────────────
         if decision != "EXECUTE":
             self._log_thread(thread_key, receiver_id, sender_id,
                              "REJECT", f"[NL] {reason}")
+            
+            global_trace.add_log(sender_id, f"REJCTED -> reason - {reason}")
             return {
                 "decision":        "REJECT",
                 "reason":          reason,

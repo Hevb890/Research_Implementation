@@ -558,6 +558,6 @@ if __name__ == "__main__":
         if not str(k).startswith("acl:"):
             print(f"  {k}: {v}")
     print(f"\n=== LOGS ({len(result['logs'])}) ===")
-    for log in result["logs"][-15:]:
+    for log in result["logs"]:
         # TraceLogger stores keys: "agent", "text", "timestamp"
         print(f"  [{log.get('agent','?')}] {log.get('text','')}")
