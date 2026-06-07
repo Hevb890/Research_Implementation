@@ -1,46 +1,5 @@
-# ============================================================
-# Triggering_Module.py
-#
-# FIVE features now active:
-# ①DMS ②CP ③Pre+Effects ④Reactive ⑤ConstraintLearning
-#
-# ① DMS  ② CP  ③ Preconditions+Effects  ④ REACTIVE REPLANNING
-#
-# AUTONOMOUS TASK SELECTION (original domain design)
-# ───────────────────────────────────────────────────
-# evaluate_and_trigger() uses ChromaDB (agent.collection) to
-# infer WHICH high-level task to run from the current context.
-# This replaces the hard-coded task_id that the original
-# _activate() required — the agent selects its own goal.
-#
-# HOW THE TWO PATHS RELATE
-# ─────────────────────────
-#
-#   evaluate_and_trigger(context, origin_node)
-#       ↓  ChromaDB RAG selects task_id
-#   _activate(task_id, origin_node, replan_depth=0)
-#       ↓  HTNSolver.plan() builds operator list (pure, no side effects)
-#   _execute_plan(plan, ...)
-#       ↓  Walks operators: precondition → invoke() → effects
-#       ↓  On failure: writes "{op}_failed" to LKB → fires Observer
-#   Observer.on_update_received("{op}_failed", ..., replan_depth=N+1)
-#       ↓  Looks up recovery task_id from subscriptions
-#   _activate(recovery_task_id, ..., replan_depth=N+1)
-#       ↓  depth guard stops at max_replan_depth
-#
-# evaluate_and_trigger  = autonomous WHAT to do     (RAG selection)
-# _activate             = autonomous HOW to do it   (HTN planning)
-# _execute_plan         = doing it + feedback loop  (④ replanning)
-#
-# REPLAN DEPTH LIMIT
-# ──────────────────
-# max_replan_depth (default 3) prevents infinite failure loops.
-# Only _activate is depth-guarded; evaluate_and_trigger always
-# runs fresh (depth=0) because it is an external entry point.
-# ============================================================
-
 from Agent.Core.Trace_Logger import global_trace
-from Agent.Core.HTN_Elements import PreconditionViolation
+from google.genai import types as _types
 
 
 class TriggeringModule:
@@ -50,87 +9,117 @@ class TriggeringModule:
         self.agent            = agent
         self.active_tasks     = set()
         self.max_replan_depth = max_replan_depth
-        # ⑤ ConstraintLearner — resolved from planner so there is one
-        # shared instance across solver and trigger module
         self.learner = getattr(htn_planner, 'learner', None)
 
-    # ──────────────────────────────────────────────────────────
-    # AUTONOMOUS ENTRY POINT — RAG-based task selection
-    # (original evaluate_and_trigger, now wired into ④ pipeline)
-    # ──────────────────────────────────────────────────────────
-
     async def evaluate_and_trigger(self, context, origin_node):
-        """
-        Infer which high-level task to run from the current context
-        using ChromaDB vector search (agent.collection), then hand
-        off to _activate() which owns planning + execution + replanning.
-
-        This is the EXTERNAL entry point called by the Observer.
-        It always starts at replan_depth=0.
-
-        Parameters
-        ----------
-        context     : any  – current LKB state / observation dict
-        origin_node : str  – trace graph parent node id
-        """
         global_trace.add_log(
             self.agent.ID,
-            "Starting Inferencing to Identify a Suitable Task"
+            "[Trigger] Reasoning to identify suitable task from LKB context"
         )
 
-        # ── ChromaDB RAG: select the best-matching task ────────
-        search_results = self.agent.collection.query(
-            query_texts=[str(context)],
-            n_results=1
-        )
-        metadatas = search_results.get('metadatas', [[]])[0]
+        # ── Build method summary from registered methods ───────
+        method_options = []
+        for task_id, method_list in self.planner.methods.items():
+            for method in (method_list if isinstance(method_list, list)
+                           else [method_list]):
+                method_options.append({
+                    "task_id":  task_id,
+                    "method":   method.name,
+                    "purpose":  method.sop,
+                    "subtasks": method.subtasks,
+                })
 
-        if not metadatas:
+        if not method_options:
             global_trace.add_log(
                 self.agent.ID,
-                "RAG search returned no results. Cannot select task."
+                "[Trigger] No methods registered. Cannot select task."
             )
             return
 
-        selected_task = metadatas[0].get('task_id')
+        # ── Build objective summary ────────────────────────────
+        obj = {}
+        if hasattr(self.agent, 'comm_module') and self.agent.comm_module:
+            obj = self.agent.comm_module.agent_objective
 
+        # Strip internal keys from context before sending to Gemini
+        clean_context = {
+            k: v for k, v in (context if isinstance(context, dict)
+                               else {}).items()
+            if not str(k).startswith(("acl:", "_failed", "_error"))
+            and v is not None
+        }
+
+        import json as _json
+        tasks_str = "\n".join(
+            f"  {i+1}. task_id={opt['task_id']} | "
+            f"method={opt['method']} | purpose={opt['purpose']}"
+            for i, opt in enumerate(method_options)
+        )
+        prompt = (
+            f"You are {self.agent.ID}.\n\n"
+            f"YOUR OBJECTIVE:\n"
+            f"  Role: {obj.get('role', 'autonomous agent')}\n"
+            f"  Goal: {obj.get('goal_summary', 'fulfil assigned tasks')}\n\n"
+            f"CURRENT WORLD STATE (LKB):\n"
+            f"{_json.dumps(clean_context, indent=2)}\n\n"
+            f"AVAILABLE TASKS:\n"
+            f"{tasks_str}\n\n"
+            f"Based on your objective and the current world state, "
+            f"which task_id should be activated?\n"
+            f"Respond with ONLY the task_id string, nothing else.\n"
+            f"Example: INITIATE_PURCHASE"
+        )
+
+        selected_task = None
+
+        try:
+            
+            response = self.agent.comm_module.client.models.generate_content(
+                model    = self.agent.comm_module.model_id,
+                contents = prompt,
+                config   = _types.GenerateContentConfig(
+                    max_output_tokens = 30,
+                ),
+            )
+            raw = response.text.strip().strip('"').strip("'")
+            valid_ids = {opt["task_id"] for opt in method_options}
+            if raw in valid_ids:
+                selected_task = raw
+            else:
+                
+                for vid in valid_ids:
+                    if vid in raw.upper():
+                        selected_task = vid
+                        break
+
+        except Exception as e:
+            global_trace.add_log(
+                self.agent.ID,
+                f"[Trigger] Gemini task selection failed: {e} — "
+                f"falling back to first registered method"
+            )
         if not selected_task:
+            selected_task = method_options[0]["task_id"]
             global_trace.add_log(
                 self.agent.ID,
-                "RAG result had no task_id in metadata. Cannot select task."
+                f"[Trigger] Fallback to first method: '{selected_task}'"
             )
-            return
 
         global_trace.add_log(
             self.agent.ID,
-            f"RAG selected task: '{selected_task}'. Handing off to _activate."
+            f"[Trigger] Gemini selected task: '{selected_task}' "
+            f"from {len(method_options)} available methods"
         )
 
-        # ── Hand off to _activate — owns planning + execution ──
         await self._activate(selected_task, origin_node, replan_depth=0)
 
-    # ──────────────────────────────────────────────────────────
-    # PLANNING + EXECUTION ENTRY POINT
-    # Called by: evaluate_and_trigger (depth=0)
-    #            Observer feedback loop (depth=N+1)
-    # ──────────────────────────────────────────────────────────
 
     async def _activate(self, task_id: str, origin_node, replan_depth: int = 0):
-        """
-        Plan for task_id and execute the resulting operator list.
-
-        Parameters
-        ----------
-        task_id      : str – task to plan for (selected by RAG or recovery)
-        origin_node  : str – trace graph parent node id
-        replan_depth : int – recursion depth guard (④)
-        """
-
         # ── Depth guard ④ ──────────────────────────────────────
         if replan_depth > self.max_replan_depth:
             global_trace.add_log(
                 self.agent.ID,
-                f"[④] Max replan depth ({self.max_replan_depth}) reached "
+                f"Max replan depth ({self.max_replan_depth}) reached "
                 f"for '{task_id}'. Stopping."
             )
             return
@@ -149,17 +138,10 @@ class TriggeringModule:
             depth_label = f" [replan #{replan_depth}]" if replan_depth > 0 else ""
             global_trace.add_log(
                 self.agent.ID,
-                f"[④] Triggering plan for: '{task_id}'{depth_label}"
+                f"Triggering plan for: '{task_id}'{depth_label}"
             )
 
-            # ── UNIFIED PLANNING PROCESS ─────────────────────────
-            # plan() is a single recursive process that does:
-            #   - Task decomposition  (select method via DMS + CP)
-            #   - Operator execution  (precondition → invoke → effects)
-            #   - Communication       (speak() for REQUEST/TALK operators)
-            # All three happen inline as the recursion unfolds.
-            # TriggeringModule simply starts the process and handles
-            # top-level success/failure.
+        
             success = await self.planner.plan([task_id], parent_node_id=origin_node)
 
             if success:
