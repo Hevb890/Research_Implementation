@@ -1,76 +1,3 @@
-"""
-Communication_Module.py  —  Objective-driven inter-agent communication
-                             using Gemini Function Calling
-
-WHAT CHANGED FROM THE ORIGINAL AND WHY
-════════════════════════════════════════
-
-ORIGINAL DESIGN (two problems):
-  1. generate_message()   → Gemini writes a free-text CFP string
-  2. interpret_incoming() → Gemini + RAG retrieves a task by text similarity.
-     Agent A encoded the task name in the message.
-     Agent B matched it by text. This is instruction-following, not negotiation.
-
-THIS DESIGN (two fixes):
-  1. build_situation_message()
-     Agent A describes its SITUATION and NEED.
-     No task name. No instruction. Pure context.
-
-  2. evaluate_situation_with_tools()
-     Uses Gemini FUNCTION CALLING (types.Tool + FunctionDeclaration).
-     Agent B receives the situation, reasons against its declared OBJECTIVE,
-     and Gemini autonomously selects which tool (operator) to invoke.
-
-     The key difference from the original:
-       Original: "Execute RESERVE_STOCK for product 42"
-                  → RAG matches "RESERVE_STOCK" by text similarity
-       New:      "I have a confirmed buyer for product 42 at $737.
-                  Need: inventory commitment."
-                  → Gemini reasons from objective + tool descriptions
-                  → Selects RESERVE_STOCK (or PROCESS_ORDER) autonomously
-
-TWO-LEVEL TOOL REGISTRY
-════════════════════════
-  Compound tools (from Methods) — describe full GOAL pipelines
-    e.g. PROCESS_ORDER: "Handle complete order fulfilment end-to-end"
-  Primitive tools (from Operators) — describe single STEPS
-    e.g. RESERVE_STOCK: "Reserve inventory for a specific product"
-
-  Gemini selects at the appropriate granularity based on:
-    - The incoming situation context
-    - This agent's declared objective (system_instruction)
-    - Each tool's description
-
-  _resolve_task_id() returns (task_id, task_level):
-    "compound"  → _activate() decomposes via HTN Methods
-    "primitive" → _activate() executes directly
-
-GEMINI FUNCTION CALLING SDK PATTERN
-══════════════════════════════════════
-  tools  = types.Tool(function_declarations=[...FunctionDeclaration...])
-  config = types.GenerateContentConfig(
-               system_instruction = ...,
-               tools              = [tools],
-               tool_config        = types.ToolConfig(
-                   function_calling_config = types.FunctionCallingConfig(
-                       mode = "AUTO"   # AUTO: more compatible; prompt instructs tool preference
-                   )
-               ),
-           )
-  response = client.models.generate_content(model=..., contents=..., config=config)
-  for part in response.candidates[0].content.parts:
-      if part.function_call:
-          name = part.function_call.name
-          args = dict(part.function_call.args)
-
-THEORETICAL GROUNDING
-══════════════════════
-  FIPA ACL / Speech Act Theory: FIPA SC00029H Contract Net Protocol
-  BDI Architecture: Sardina et al. 2006 AAMAS; de Silva 2018 arXiv:1806.02127
-  Gemini Function Calling: google.ai.dev/gemini-api/docs/function-calling
-  Agent2Agent Protocol: google.github.io/A2A (Linux Foundation 2025)
-"""
-
 import datetime
 import json
 import re
@@ -83,14 +10,6 @@ from Agent.Core.Trace_Logger import global_trace
 
 
 class CommunicationModule:
-    """
-    Objective-driven communication module using Gemini function calling.
-
-    Each agent that uses this module must declare:
-      objective        : dict  — BDI desire component
-      tool_schemas     : list  — primitive Operator function declarations
-      compound_schemas : list  — compound Method function declarations
-    """
 
     def __init__(self, api_key: str, model_id: str = "gemini-2.5-flash"):
         self.client   = genai.Client(api_key=api_key)
@@ -110,11 +29,7 @@ class CommunicationModule:
         tool_schemas:     list,           
         compound_schemas: list = None,    
     ):
-        """
-        Called once from Agent.__init__.
-        Stores separate registries for compound and primitive tools.
-        Compound schemas take precedence on name collision.
-        """
+       
         self.agent_objective = objective
 
         self._primitive_schemas = {
@@ -143,10 +58,6 @@ class CommunicationModule:
     def _get_thread_key(self, sender: str, receiver: str) -> tuple:
         return tuple(sorted([sender, receiver]))
 
-    # ══════════════════════════════════════════════════════════════════
-    # SENDER SIDE — build_situation_message
-    # Replaces: generate_message()
-    # ══════════════════════════════════════════════════════════════════
 
     def build_situation_message(
         self,
@@ -156,14 +67,7 @@ class CommunicationModule:
         lkb_state:    dict,
         need:         str,
     ) -> dict:
-        """
-        Build a structured situation message.
-        No task name transmitted — only situation + need.
-
-        Uses Gemini generate_content (no function calling here — just
-        natural language wrapping of the structured situation payload
-        for the trace log).
-        """
+        
         thread_key    = self._get_thread_key(sender_id, receiver_id)
         current_round = self.update_counter(thread_key)
         history       = self.threads.get(thread_key, [])
@@ -225,44 +129,14 @@ class CommunicationModule:
             # NL wrapper is non-critical — fall back to plain text
             return f"{sender_id} → {receiver_id}: {situation['need']}"
 
-    # ══════════════════════════════════════════════════════════════════
-    # RECEIVER SIDE — evaluate_situation_with_tools
-    # Replaces: interpret_incoming()
-    # ══════════════════════════════════════════════════════════════════
-
+   
     def evaluate_situation_with_tools(
         self,
         receiver_id:     str,
         incoming_packet: dict,
         local_lkb:       dict,
     ) -> dict:
-        """
-        Two-phase evaluation matching FIPA ACL speech act semantics.
-
-        PHASE 1 — DECISION (natural language, no tools)
-        ─────────────────────────────────────────────────
-        Gemini reads the situation and the agent's objective and
-        decides: EXECUTE, COUNTER, or REJECT.
-
-        COUNTER and REJECT are communicative acts — their meaning is
-        in the language. No function is called. Gemini returns a
-        natural language reason/proposal that is sent back to the
-        initiating agent as a PROPOSE or REFUSE performative.
-
-        PHASE 2 — TOOL SELECTION (function calling, only if EXECUTE)
-        ─────────────────────────────────────────────────────────────
-        Only when Phase 1 returns EXECUTE does Gemini call a tool.
-        The tool selection identifies WHICH operator or compound task
-        to invoke — this is the structured commitment that triggers
-        a real state change.
-
-        This matches FIPA ACL:
-          PROPOSE  → natural language counter-proposal
-          REFUSE   → natural language rejection with reason
-          INFORM   → structured tool call (execution result)
-
-        Reference: FIPA SC00029H Contract Net Interaction Protocol
-        """
+        
         sender_id  = incoming_packet.get("sender", "UNKNOWN")
         situation  = incoming_packet.get("situation", {})
         thread_key = self._get_thread_key(sender_id, receiver_id)
@@ -273,9 +147,7 @@ class CommunicationModule:
             receiver_id, local_lkb, round_num
         )
 
-        # ── PHASE 1: Natural language decision ────────────────────────
-        # Build a readable summary of available tools so the agent
-        # knows what it can actually do before deciding EXECUTE/COUNTER/REJECT
+       
         compound_tools  = [
             f"  - {name}: {s.get('description','')[:80]}"
             for name, s in self._compound_schemas.items()
@@ -375,9 +247,6 @@ class CommunicationModule:
                 "tool_call_args":  None,
             }
 
-        # ── PHASE 2: Tool selection (only for EXECUTE) ─────────────────
-        # Now that Gemini has decided to execute, use function calling
-        # to identify WHICH operator or compound task to invoke.
         tool_prompt = (
             f"You decided to EXECUTE for this situation from {sender_id}:\n"
             f"{json.dumps(situation, indent=2)}\n\n"
@@ -414,9 +283,7 @@ class CommunicationModule:
                 # Preserve the Phase 1 natural language reason
                 result["reason"] = reason
 
-                # If Phase 2 returned no task_id (AUTO mode didn't fire a
-                # function call), fall back to the first compound schema —
-                # Phase 1 already confirmed EXECUTE is appropriate.
+            
                 if result.get("decision") == "EXECUTE" and not result.get("htn_task_id"):
                     if self._compound_schemas:
                         fallback_task = next(iter(self._compound_schemas))
@@ -435,8 +302,7 @@ class CommunicationModule:
                     wait = 10 * (attempt + 1)
                     time.sleep(wait)
                     continue
-                # Phase 2 failed but Phase 1 said EXECUTE —
-                # fall back to the compound task from subscription
+               
                 self._log_thread(thread_key, receiver_id, sender_id,
                                  "PHASE2_ERROR", str(e))
                 # Best effort: return EXECUTE with no specific tool
@@ -450,22 +316,7 @@ class CommunicationModule:
                 }
 
     def _build_function_declarations(self, round_num: int) -> list:
-        """
-        Build FunctionDeclaration objects from tool_schemas.
-
-        The google-genai SDK accepts parameters_json_schema as a raw
-        dict directly — the same format Operator.tool_schema already
-        produces. No type conversion or types.Schema wrapping needed.
-
-        Pattern (from official SDK docs):
-            types.FunctionDeclaration(
-                name                  = "tool_name",
-                description           = "what this tool does",
-                parameters_json_schema = schema["parameters"],  # raw dict
-            )
-
-        Reference: googleapis.github.io/python-genai — FunctionDeclaration
-        """
+      
         declarations = []
 
         for schema in self.tool_schemas:
@@ -540,16 +391,6 @@ class CommunicationModule:
     # ── System prompt builder ──────────────────────────────────────────
 
     def _extract_json(self, raw: str) -> dict:
-        """
-        Robustly extract a JSON object from Gemini text response.
-
-        Handles:
-          1. Markdown fences  — ```json ... ```
-          2. Extra text       — preamble/postamble around the JSON block
-          3. Trailing commas  — {"key": "val",}
-          4. Single quotes    — {'key': 'val'} instead of {"key": "val"}
-          5. Python literals  — None/True/False → null/true/false
-        """
         raw = raw.strip()
 
         # 1. Strip markdown fences
@@ -584,12 +425,7 @@ class CommunicationModule:
         try:
             return json.loads(raw.strip())
         except json.JSONDecodeError:
-            # Truncation recovery: close any open string then close the object
-            # e.g. {"decision": "EXECUTE", "reason": "I can handle
-            # becomes {"decision": "EXECUTE", "reason": "I can handle"}
             salvaged = raw.strip()
-            # Count unmatched quotes to detect open string
-            # Simple heuristic: if odd number of " after stripping escaped ones
             clean = salvaged.replace('\\"', '')
             open_string = clean.count('"') % 2 != 0
             if open_string:
@@ -604,11 +440,6 @@ class CommunicationModule:
     def _build_objective_system_prompt(
         self, agent_id: str, lkb: dict, round_num: int
     ) -> str:
-        """
-        BDI 'desire' component as Gemini system instruction.
-        The LLM uses this to reason about goal alignment,
-        not text similarity to task names.
-        """
         obj = self.agent_objective
         clean_lkb = {
             k: v for k, v in lkb.items()
@@ -643,19 +474,13 @@ class CommunicationModule:
     # ── Two-level resolver ─────────────────────────────────────────────
 
     def _resolve_task_id(self, tool_name: str) -> tuple:
-        """
-        Returns (task_id, task_level):
-          "compound"  → HTN planner decomposes via Methods
-          "primitive" → TriggeringModule executes directly
-        Checks compound first (safer to over-decompose).
-        """
         for name in self._compound_schemas:
             if name.lower() == tool_name.lower():
                 return self._compound_schemas[name]["name"], "compound"
         for name in self._primitive_schemas:
             if name.lower() == tool_name.lower():
                 return self._primitive_schemas[name]["name"], "primitive"
-        return tool_name.upper(), "compound"   # unknown → treat as compound
+        return tool_name.upper(), "compound"   
 
     # ── Utilities ──────────────────────────────────────────────────────
 
