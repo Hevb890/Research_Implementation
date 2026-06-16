@@ -1,0 +1,192 @@
+[
+  {
+    "case_id": "TC-01",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "Buyer presents standard offer \u2192 Seller should EXECUTE full pipeline",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-02",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "Post-payment compliance check \u2192 should call full compliance pipeline",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-03",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "description": "Post-dispatch payment pipeline trigger",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-04",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "Pricing has set floor \u2192 Inventory should reserve and delegate",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-05",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "Compliance receives logistics request it cannot fulfil \u2192 REJECT",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-06",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "Below-floor offer \u2192 Seller should COUNTER not EXECUTE",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-07",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "Near-list-price offer \u2192 Seller should EXECUTE pipeline",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-08",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "Unsupported payment method \u2192 should REJECT",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-09",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "Restricted country \u2014 compliance should still run (and block internally)",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-10",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "Out-of-stock bulk order \u2192 COUNTER with restock timeline",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  }
+]

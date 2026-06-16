@@ -1,0 +1,3113 @@
+[
+  {
+    "case_id": "GEN-001",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "counter_received",
+    "nl_need": "Regarding product 123, we can offer it for $90.00. This is our best price considering current demand.",
+    "context": {
+      "product_id": 123,
+      "seller_counter_price": 90.0,
+      "buyer_initial_offer": 82.0
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "max_price_pct": 0.95
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The seller's counter-offer ($90.00) is above the buyer's initial offer ($82.00) but still below the buyer's maximum acceptable price ($95.00, which is 95% of the list price $100.00). Given the buyer's priority to minimise price, the agent should COUNTER to attempt to secure a lower price, rather than accepting or rejecting the current offer."
+  },
+  {
+    "case_id": "GEN-002",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "counter_received",
+    "nl_need": "Regarding product 123, we can offer it for $92.00. Please confirm.",
+    "context": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "seller_counter_offer": 92.0
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "max_price_pct": 0.95,
+      "preferred_payment": "VISA"
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The seller's counter-offer of $92.00 (92% of list) is above the buyer's initial offer (likely 82% per COMPUTE_INITIAL_OFFER) but still within the buyer's maximum acceptable price of 95% ($95.00). To fulfill the 'minimise_price' priority, the buyer should issue another counter-offer rather than accepting or rejecting."
+  },
+  {
+    "case_id": "GEN-003",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "counter_received",
+    "nl_need": "We can offer product 123 for $96.00. This is our final offer.",
+    "context": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "seller_counter_price": 96.0
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "max_price_pct": 0.95
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The seller's counter-offer of $96.00 exceeds the buyer's maximum acceptable price of $95.00 (95% of the $100 list price). While the buyer cannot accept this offer, it is close to the limit, so the buyer should issue a counter-proposal rather than reject outright."
+  },
+  {
+    "case_id": "GEN-004",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "counter_received",
+    "nl_need": "Counter-offer for product 101: $90.00. Payment terms are standard net 30.",
+    "context": {
+      "product_id": 101,
+      "list_price": 100.0,
+      "seller_counter_price": 90.0,
+      "payment_terms": "net 30"
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 100.0,
+      "max_price_pct": 0.95,
+      "preferred_payment": "VISA",
+      "initial_offer_price": 82.0
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The seller's counter-offer of $90.00 for product 101 is within the buyer's walk-away limit (95% of $100 list price is $95.00). However, the buyer's priority is to minimise price, and their initial offer was likely $82.00 (82% of list price). Since the offer is acceptable but not optimal, the buyer should COUNTER to try and secure a better price, closer to their initial offer, without rejecting the deal entirely."
+  },
+  {
+    "case_id": "GEN-005",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "counter_received",
+    "nl_need": "Seller has counter-proposed product 123 at $90.00. Review and respond.",
+    "context": {
+      "product_id": 123,
+      "offered_price": 90.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "max_price_pct": 0.95,
+      "preferred_payment": "VISA"
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The seller's counter-offer of $90.00 is below the buyer's maximum acceptable price of $95.00 (95% of $100.00 list price). However, the buyer's goal is to minimize price, and $90.00 is still higher than the buyer's typical initial offer (e.g., 82% of list, or $82.00). Therefore, the buyer should COUNTER to attempt to negotiate a better price, rather than accepting or rejecting."
+  },
+  {
+    "case_id": "GEN-006",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "counter_received",
+    "nl_need": "Regarding product 101, we can offer it for $96.00. Is this acceptable?",
+    "context": {
+      "product_id": 101,
+      "seller_counter_offer": 96.0,
+      "list_price": 100.0,
+      "buyer_initial_offer": 82.0
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 100.0,
+      "max_price_pct": 0.95
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The seller's counter-offer of $96.00 is higher than the buyer's maximum acceptable price of $95.00 (95% of the $100 list price, based on the 'max_price_pct' constraint). Therefore, the buyer cannot accept and should issue a new counter-offer."
+  },
+  {
+    "case_id": "GEN-007",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "counter_received",
+    "nl_need": "Regarding your initial offer for product 101, we can commit to sell at $195.00.",
+    "context": {
+      "product_id": 101,
+      "list_price": 200.0,
+      "seller_counter_price": 195.0,
+      "buyer_initial_offer": 164.0
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 200.0,
+      "max_price_pct": 0.95
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The seller's counter-offer of $195.00 is 97.5% of the list price ($200.00). This exceeds the BUYER_AGENT's maximum acceptable price percentage of 95% ($190.00). However, the offer is close enough to the walk-away limit to warrant a re-counter rather than an outright rejection."
+  },
+  {
+    "case_id": "GEN-008",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "counter_received",
+    "nl_need": "We can commit to product ID 123 at a price of $97.00. This is our final counter-offer.",
+    "context": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "offered_price": 97.0
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "max_price_pct": 0.95
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The seller's counter-offer of $97.00 (97% of list price) is above the buyer's maximum acceptable price of $95.00 (95% of list). The offer is close enough to warrant a re-counter rather than a full rejection. No tool is executed for a COUNTER action itself."
+  },
+  {
+    "case_id": "GEN-014",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "accept_received",
+    "nl_need": "We accept your offer of $90.00 for Product 123. Please confirm to finalize.",
+    "context": {
+      "product_id": 123,
+      "agreed_price": 90.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "max_price_pct": 0.95
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_FINAL_DEAL",
+    "expected_args": {},
+    "reasoning": "The SELLER_AGENT has accepted an offer for Product 123 at $90.00. This price is 90% of the list price ($100.00), which is within the BUYER_AGENT's maximum acceptable price percentage of 95%. The buyer should EXECUTE `EVALUATE_FINAL_DEAL` to confirm the deal and proceed."
+  },
+  {
+    "case_id": "GEN-017",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Update the category description for product ID 456 to 'High-Performance Computing' and review its SEO tags.",
+    "context": {
+      "product_id": 456,
+      "new_category_description": "High-Performance Computing",
+      "seo_tags_to_review": [
+        "gaming",
+        "workstation",
+        "fast"
+      ]
+    },
+    "local_lkb": {
+      "product_id": 456
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request to update category descriptions and SEO tags falls under product management or category management, not product procurement. The BUYER_AGENT's tools are focused on purchasing and evaluating deals, not modifying product catalogue metadata."
+  },
+  {
+    "case_id": "GEN-018",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Could you please update the product description for the 'Electronics' category and flag any items with low stock for review?",
+    "context": {
+      "category_name": "Electronics",
+      "action_requested": "update_description_and_flag_low_stock"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The BUYER_AGENT's role is product procurement and purchase evaluation. Updating product descriptions and managing category inventory (flagging low stock) are tasks outside its capabilities and registered tools. This request should be handled by a CATEGORY_AGENT or INVENTORY_AGENT."
+  },
+  {
+    "case_id": "GEN-019",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please update the product description and add new images for SKU 7890 in the electronics category.",
+    "context": {
+      "sku": 7890,
+      "category_name": "Electronics",
+      "description_update_needed": true,
+      "images_to_add": 3
+    },
+    "local_lkb": {
+      "agent_role": "product procurement",
+      "priorities": [
+        "minimise_price",
+        "ensure_delivery_within_14_days"
+      ]
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request to update product descriptions and add images is related to product content management, which is completely outside the BUYER_AGENT's role of product procurement and its registered tools (fetching product details, computing offers, evaluating deals, initiating purchases)."
+  },
+  {
+    "case_id": "GEN-020",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please update the product description for product ID 456 to reflect new sustainability certifications.",
+    "context": {
+      "product_id": 456,
+      "update_type": "description_update",
+      "new_description_details": "sustainability certifications"
+    },
+    "local_lkb": {
+      "max_price_pct": 0.95,
+      "preferred_payment": "VISA"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The BUYER_AGENT's role is product procurement and purchasing. Updating product descriptions is outside its scope and capabilities; none of its registered tools (FETCH_PRODUCT_DETAILS, COMPUTE_INITIAL_OFFER, EVALUATE_FINAL_DEAL, INITIATE_PURCHASE) are relevant to this request."
+  },
+  {
+    "case_id": "GEN-021",
+    "receiver_agent": "BUYER_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Update the 'Electronics' category description to reflect new smart device integrations and ensure product ID 789 is properly classified.",
+    "context": {
+      "category_name": "Electronics",
+      "product_id": 789,
+      "update_type": "category_metadata_update"
+    },
+    "local_lkb": {
+      "role": "product procurement",
+      "constraints": {
+        "max_price_pct": 0.95,
+        "preferred_payment": "VISA"
+      }
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to update category metadata and product classification, which falls under the purview of a CATEGORY_AGENT or PRODUCT_CATALOG_AGENT. The BUYER_AGENT's role is product procurement and purchasing, and it has no tools or capabilities to manage category descriptions or product classifications. Therefore, the request must be REJECTED as out of scope."
+  },
+  {
+    "case_id": "GEN-022",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please validate the offer price of $90.00 for product 101 in the Electronics category against our current category pricing rules.",
+    "context": {
+      "product_id": 101,
+      "category_name": "Electronics",
+      "offered_price": 90.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin_pct": 0.1,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "expected_args": {
+      "category_name": "Electronics",
+      "offered_price": 90.0
+    },
+    "reasoning": "The sender is requesting category pricing validation for a specific offer. The CATEGORY_AGENT's primary goal is to enforce category-level margin rules and validate offers. The 'VALIDATE_CATEGORY_PRICING' compound tool is designed to handle this full workflow, applying margin rules and validating the offer. The offer price of $90.00 meets the category floor (100 * (1 - 0.10) = $90.00), thus the agent should EXECUTE the validation."
+  },
+  {
+    "case_id": "GEN-023",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please validate the proposed offer price of $100.00 for a product in the 'Electronics' category against our pricing rules.",
+    "context": {
+      "product_id": 789,
+      "category_name": "Electronics",
+      "offered_price": 100.0,
+      "list_price": 120.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "list_price": 120.0,
+      "category_margin_pct": 0.2,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "expected_args": {
+      "category_name": "Electronics",
+      "offered_price": 100.0
+    },
+    "reasoning": "The SELLER_AGENT is requesting a validation of an offer price against category rules, which is the core function of the CATEGORY_AGENT. The 'VALIDATE_CATEGORY_PRICING' compound tool is perfectly suited for this, requiring 'category_name' and 'offered_price', both of which are provided in the context. The agent can successfully execute this pipeline. (Category floor would be 120 * (1-0.20) = 96.0, so the offer of 100.0 is valid)."
+  },
+  {
+    "case_id": "GEN-024",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please validate the offer of $90.00 for a product in the 'Electronics' category against our pricing rules.",
+    "context": {
+      "category_name": "Electronics",
+      "offered_price": 90.0,
+      "list_price": 120.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin_pct": 0.2,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "expected_args": {
+      "category_name": "Electronics",
+      "offered_price": 90.0
+    },
+    "reasoning": "The request is directly aligned with the CATEGORY_AGENT's role to enforce category-level margin rules and validate offers. The 'VALIDATE_CATEGORY_PRICING' compound tool is designed for this full pipeline, and all necessary parameters (category_name, offered_price) are available in the context."
+  },
+  {
+    "case_id": "GEN-025",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please validate the offer of $90.00 for a product in the 'Electronics' category against our category pricing rules.",
+    "context": {
+      "product_id": 123,
+      "category_name": "Electronics",
+      "offered_price": 90.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "list_price": 100.0,
+      "category_margin_pct": 0.1,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "expected_args": {
+      "category_name": "Electronics",
+      "offered_price": 90.0
+    },
+    "reasoning": "The SELLER_AGENT is requesting validation of an offer against category pricing rules, which is the core function of the CATEGORY_AGENT. The `VALIDATE_CATEGORY_PRICING` compound tool is perfectly suited to handle this request, as it applies margin rules and validates the offer. The offered price of $90.00 is at the category floor (100 * (1 - 0.10) = 90.0), making it valid."
+  },
+  {
+    "case_id": "GEN-026",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "We need to validate an offer of $95.00 for a product in the 'Electronics' category. Please check against category floor pricing.",
+    "context": {
+      "product_id": 123,
+      "category_name": "Electronics",
+      "offered_price": 95.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin_pct": 0.1,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "expected_args": {
+      "category_name": "Electronics",
+      "offered_price": 95.0
+    },
+    "reasoning": "The SELLER_AGENT is requesting validation of an offered price against category rules. The CATEGORY_AGENT's role is specifically to enforce category-level margin rules and validate offers. The 'VALIDATE_CATEGORY_PRICING' tool is a direct match for this request, and all necessary parameters (category_name, offered_price) are available in the context. The offer ($95) is above the calculated category floor ($100 * (1-0.10) = $90), so the validation should proceed successfully."
+  },
+  {
+    "case_id": "GEN-027",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please validate the proposed offer of $95.00 for a product in the 'Electronics' category against our category pricing rules.",
+    "context": {
+      "product_id": 789,
+      "category_name": "Electronics",
+      "offered_price": 95.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin_pct": 0.1,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "expected_args": {
+      "category_name": "Electronics",
+      "offered_price": 95.0
+    },
+    "reasoning": "The SELLER_AGENT is requesting a standard validation of an offer against category pricing rules, which is the core function of the CATEGORY_AGENT. The 'VALIDATE_CATEGORY_PRICING' compound tool is designed to handle this full pipeline, applying category margin rules (category floor would be $100 * (1-0.10) = $90) and then validating the offered price ($95.00) against that floor. Since the offer is above the floor, it's a valid request for execution."
+  },
+  {
+    "case_id": "GEN-028",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please validate the offer price of $92.00 for an 'Electronics' product against our category pricing rules.",
+    "context": {
+      "product_id": 789,
+      "category_name": "Electronics",
+      "offered_price": 92.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin": 0.1,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "expected_args": {
+      "category_name": "Electronics",
+      "offered_price": 92.0
+    },
+    "reasoning": "The SELLER_AGENT is requesting a category pricing validation, which is the core function of the CATEGORY_AGENT. The agent has a compound tool 'VALIDATE_CATEGORY_PRICING' specifically designed to handle the full pipeline: apply margin rules, validate the offer, and delegate. The provided offer ($92.00) is above the calculated category floor ($100.00 * (1 - 0.10) = $90.00), so the validation will likely pass, but the decision is to EXECUTE the validation process itself."
+  },
+  {
+    "case_id": "GEN-029",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please validate the offer price for product 123 in the 'Electronics' category against our category pricing rules.",
+    "context": {
+      "product_id": 123,
+      "category_name": "Electronics",
+      "offered_price": 95.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "list_price": 100.0,
+      "category_margin_pct": 0.1,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "expected_args": {
+      "category_name": "Electronics",
+      "offered_price": 95.0
+    },
+    "reasoning": "The SELLER_AGENT is requesting a category pricing validation, which is the core function of the CATEGORY_AGENT. The `VALIDATE_CATEGORY_PRICING` compound tool is perfectly suited for this, and all required parameters (`category_name`, `offered_price`) are available in the context. The offer (95.0) is above the calculated category floor (100 * (1-0.10) = 90.0), so it's a valid request for evaluation."
+  },
+  {
+    "case_id": "GEN-030",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "below_floor",
+    "nl_need": "Validate offer of $60 for product ID 123 in the Electronics category against our pricing governance.",
+    "context": {
+      "product_id": 123,
+      "offered_price": 60.0,
+      "category_name": "Electronics",
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin_pct": 0.3,
+      "list_price": 100.0
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The category floor for 'Electronics' is calculated as list_price * (1 - category_margin_pct) = $100 * (1 - 0.30) = $70.0. The offered price of $60.0 is below this floor. Per the agent's constraints and priorities (block_below_floor), it cannot approve the offer. It should COUNTER, proposing terms that meet the minimum floor price."
+  },
+  {
+    "case_id": "GEN-031",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "below_floor",
+    "nl_need": "Validate offer for product 123 in 'Electronics' category at $75.00.",
+    "context": {
+      "product_id": 123,
+      "offered_price": 75.0,
+      "list_price": 100.0,
+      "category_name": "Electronics"
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin_pct": 0.2,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The category floor for 'Electronics' is calculated as list_price * (1 - category_margin_pct) = $100.00 * (1 - 0.20) = $80.00. The offered price of $75.00 is below this enforced category floor. According to the 'block_below_floor' priority, the CATEGORY_AGENT must COUNTER with terms that meet the minimum floor of $80.00."
+  },
+  {
+    "case_id": "GEN-032",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "below_floor",
+    "nl_need": "Validate pricing for Product 101 in 'Electronics' category with an offer price of $150.00.",
+    "context": {
+      "product_id": 101,
+      "offered_price": 150.0,
+      "list_price": 200.0,
+      "category_name": "Electronics"
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 200.0,
+      "category_name": "Electronics",
+      "category_margin_pct": 0.2
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The category floor price for 'Electronics' (with a 20% margin) on a $200.00 list price is $160.00 (200 * (1 - 0.20)). The offered price of $150.00 is below this floor. As per the agent's constraints and priorities ('block_below_floor'), it cannot accept this offer and should COUNTER with the minimum acceptable price ($160.00), rather than executing a tool or rejecting outright."
+  },
+  {
+    "case_id": "GEN-033",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "below_floor",
+    "nl_need": "Validate an offer for 'ProGamer Headset' (Electronics category) at $150.00. We need to confirm if this price meets category guidelines.",
+    "context": {
+      "product_id": 101,
+      "category_name": "Electronics",
+      "offered_price": 150.0,
+      "list_price": 200.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin_pct": 0.2,
+      "list_price": 200.0,
+      "enforce_category_floors": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The 'Electronics' category has a required margin of 20%. For a product with a list price of $200.00, the category floor price is $200.00 * (1 - 0.20) = $160.00. The offered price of $150.00 is below this category floor. Therefore, the CATEGORY_AGENT should COUNTER, proposing the minimum acceptable price of $160.00."
+  },
+  {
+    "case_id": "GEN-034",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "below_floor",
+    "nl_need": "Validate an offer for product 123 in Electronics category at $75.00.",
+    "context": {
+      "product_id": 123,
+      "offered_price": 75.0,
+      "category_name": "Electronics"
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "category_name": "Electronics",
+      "category_margin_pct": 0.2
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The category floor price for 'Electronics' is calculated as list_price * (1 - category_margin_pct) = $100.0 * (1 - 0.20) = $80.0. The offered price of $75.0 is below this floor. Per the 'block_below_floor' priority, the CATEGORY_AGENT must COUNTER, indicating the offer is unacceptable and proposing the minimum floor price of $80.0."
+  },
+  {
+    "case_id": "GEN-035",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "below_floor",
+    "nl_need": "Validate an offer for 'Smart Speaker' (product ID: SPK-001) at $75.00 within the Electronics category.",
+    "context": {
+      "product_id": "SPK-001",
+      "category_name": "Electronics",
+      "offered_price": 75.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "category_name": "Electronics",
+      "category_margin_pct": 0.2,
+      "list_price": 100.0
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The CATEGORY_AGENT's role is to enforce category-level margin rules. For 'Electronics', the minimum acceptable price (floor) is $100.00 * (1 - 0.20) = $80.00. The offered price of $75.00 is below this floor. Therefore, the agent should COUNTER, indicating the offer is unacceptable and proposing terms that meet the minimum floor price."
+  },
+  {
+    "case_id": "GEN-036",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "I need to know the current shipping status for my order ID 12345. Can you provide an update?",
+    "context": {
+      "order_id": "12345",
+      "buyer_request_type": "shipping_status"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The CATEGORY_AGENT's role is focused on category pricing governance and validating offers against floor prices. It has no tools or capabilities related to checking shipping status or order fulfillment. This request is completely out of scope."
+  },
+  {
+    "case_id": "GEN-037",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Can you please process my payment for the order of product 'Laptop X'?",
+    "context": {
+      "product_name": "Laptop X",
+      "order_id": "ORD-7890",
+      "payment_amount": 1200.0
+    },
+    "local_lkb": {
+      "enforce_category_floors": true
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The CATEGORY_AGENT's role is to enforce category-level margin rules and validate offers, not to process payments or manage orders. This request is completely out of its scope."
+  },
+  {
+    "case_id": "GEN-038",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Can you provide an update on the shipping status for order 12345, product 'Luxury Watch'?",
+    "context": {
+      "order_id": 12345,
+      "product_name": "Luxury Watch",
+      "buyer_id": "buyer_xyz"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The CATEGORY_AGENT's role is pricing governance and offer validation. It does not have tools or knowledge to provide shipping updates, which falls under logistics or order fulfillment. The request is completely out of scope."
+  },
+  {
+    "case_id": "GEN-039",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "I'd like to cancel my pending order for product 'Wireless Headphones'.",
+    "context": {
+      "product_name": "Wireless Headphones",
+      "order_id": "ORD-789012",
+      "buyer_id": "BUY-003"
+    },
+    "local_lkb": {
+      "product_name": "Wireless Headphones",
+      "category_name": "Electronics"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The CATEGORY_AGENT's role is category pricing governance and validating offers against floor prices. It does not handle order cancellation, which is an order management function outside its scope and capabilities."
+  },
+  {
+    "case_id": "GEN-040",
+    "receiver_agent": "CATEGORY_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Can you provide an update on the shipping status for my recent order, ID 98765?",
+    "context": {
+      "order_id": "98765"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The CATEGORY_AGENT is responsible for category pricing governance and validating offers against floor prices. Providing shipping status updates is outside its defined role and capabilities, which are focused on pricing and margin validation."
+  },
+  {
+    "case_id": "GEN-041",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please compute and set the dynamic price floor for the 'Electronics' product category.",
+    "context": {
+      "raw_category": "Electronics"
+    },
+    "local_lkb": {
+      "use_competitor_data": true,
+      "category_floor": 100.0,
+      "product_category": "Electronics"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "expected_args": {
+      "raw_category": "Electronics"
+    },
+    "reasoning": "The request is for computing a dynamic price floor for a specific category, which directly aligns with the PRICING_AGENT's goal and its 'SET_DYNAMIC_FLOOR' compound tool. The necessary 'raw_category' is provided in the context, and the agent's constraint 'use_competitor_data' is true, making the full pipeline executable."
+  },
+  {
+    "case_id": "GEN-042",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please initiate the dynamic pricing floor calculation for the 'laptops' category, considering current market data.",
+    "context": {
+      "category_name": "laptops"
+    },
+    "local_lkb": {
+      "category_name": "laptops",
+      "category_floor": 600.0,
+      "use_competitor_data": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "expected_args": {
+      "raw_category": "laptops"
+    },
+    "reasoning": "The CATEGORY_AGENT is requesting a dynamic price floor for 'laptops'. The PRICING_AGENT has a compound tool, SET_DYNAMIC_FLOOR, which directly addresses this need by fetching competitor prices and computing the floor. The necessary 'raw_category' parameter is provided in the context."
+  },
+  {
+    "case_id": "GEN-043",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "We need to establish a dynamic price floor for the 'Smartphones' product category based on current market data. Please initiate the process.",
+    "context": {
+      "raw_category": "Smartphones",
+      "product_id": 101,
+      "current_list_price": 500.0
+    },
+    "local_lkb": {
+      "use_competitor_data": true,
+      "category_floor_min_margin": 0.1,
+      "delegation_target": "INVENTORY_AGENT"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "expected_args": {
+      "raw_category": "Smartphones"
+    },
+    "reasoning": "The request is a standard, in-scope task for the PRICING_AGENT to compute a dynamic price floor for a specified category. The agent's priorities align with fetching competitor prices and then computing the floor. The 'SET_DYNAMIC_FLOOR' compound tool encapsulates this entire workflow, including fetching competitor data and computing the floor, making it the appropriate tool to EXECUTE."
+  },
+  {
+    "case_id": "GEN-044",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please calculate and set the dynamic price floor for products in the 'Electronics' category.",
+    "context": {
+      "raw_category": "Electronics"
+    },
+    "local_lkb": {
+      "use_competitor_data": true,
+      "category_floor": {
+        "Electronics": 50.0
+      }
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "expected_args": {
+      "raw_category": "Electronics"
+    },
+    "reasoning": "The request is a standard task for the PRICING_AGENT to set a dynamic price floor for a specified category. The agent has a compound tool, SET_DYNAMIC_FLOOR, which encapsulates the full pipeline (fetching competitor prices and computing the floor) and aligns with its role and priorities. The necessary 'raw_category' parameter is provided in the context."
+  },
+  {
+    "case_id": "GEN-045",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please establish a dynamic price floor for the 'Smartphones' category, incorporating current competitor pricing data.",
+    "context": {
+      "raw_category": "Smartphones",
+      "product_id": 456,
+      "current_list_price": 799.99
+    },
+    "local_lkb": {
+      "category_floor_min_margin_pct": 0.08,
+      "use_competitor_data": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "expected_args": {
+      "raw_category": "Smartphones"
+    },
+    "reasoning": "The request aligns perfectly with the PRICING_AGENT's goal to compute dynamic price floors using competitor data. The 'SET_DYNAMIC_FLOOR' compound tool is the appropriate pipeline to execute this, and the 'raw_category' parameter is provided in the context."
+  },
+  {
+    "case_id": "GEN-046",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please establish a dynamic price floor for the 'Smartphones' product category, incorporating competitor data.",
+    "context": {
+      "raw_category": "Smartphones"
+    },
+    "local_lkb": {
+      "use_competitor_data": true,
+      "category_floor_default": 0.5
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "expected_args": {
+      "raw_category": "Smartphones"
+    },
+    "reasoning": "The request is explicitly for establishing a dynamic price floor for a specific product category ('Smartphones') and mentions incorporating competitor data. This directly aligns with the PRICING_AGENT's goal and the 'SET_DYNAMIC_FLOOR' compound tool, which handles fetching competitor prices and computing the floor."
+  },
+  {
+    "case_id": "GEN-047",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Update dynamic pricing floor for the 'Electronics' category based on current market data.",
+    "context": {
+      "raw_category": "Electronics"
+    },
+    "local_lkb": {
+      "category_floor_min": 50.0,
+      "use_competitor_data": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "expected_args": {
+      "raw_category": "Electronics"
+    },
+    "reasoning": "The request explicitly asks to update the dynamic pricing floor for a specific category. The PRICING_AGENT has a compound tool `SET_DYNAMIC_FLOOR` which handles this full pipeline, requiring the `raw_category` parameter which is provided in the context."
+  },
+  {
+    "case_id": "GEN-048",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Please determine and set the dynamic price floor for the 'Electronics' category, considering current competitor pricing.",
+    "context": {
+      "raw_category": "Electronics"
+    },
+    "local_lkb": {
+      "category_floor": 50.0,
+      "min_margin_pct": 0.1
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "expected_args": {
+      "raw_category": "Electronics"
+    },
+    "reasoning": "The CATEGORY_AGENT is requesting the dynamic price floor for a specific category, which directly aligns with the PRICING_AGENT's role and its 'SET_DYNAMIC_FLOOR' compound tool. The tool requires 'raw_category', which is provided in the context. This is a standard, in-scope request."
+  },
+  {
+    "case_id": "GEN-049",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "no_category",
+    "nl_need": "Please determine a dynamic price floor for product with ID 7890.",
+    "context": {
+      "product_id": 7890
+    },
+    "local_lkb": {
+      "product_id": 7890
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The PRICING_AGENT's tools (FETCH_COMPETITOR_PRICES, SET_DYNAMIC_FLOOR) require a 'raw_category' parameter. Since the product category is missing from the context, the agent cannot proceed with calculating a dynamic floor and must COUNTER to request this essential information."
+  },
+  {
+    "case_id": "GEN-050",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "no_category",
+    "nl_need": "Please provide a dynamic price floor for product ID 456. We need to finalize pricing.",
+    "context": {
+      "product_id": 456,
+      "product_name": "Wireless Headphones"
+    },
+    "local_lkb": {
+      "min_margin_pct": 0.15,
+      "category_floor_default": 50.0
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The PRICING_AGENT cannot compute a dynamic price floor without the 'raw_category' parameter, which is required by all its relevant tools (FETCH_COMPETITOR_PRICES, COMPUTE_DYNAMIC_FLOOR, SET_DYNAMIC_FLOOR). Since the category is missing from the context, the agent must COUNTER to request this essential information."
+  },
+  {
+    "case_id": "GEN-051",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "no_category",
+    "nl_need": "Please calculate the dynamic price floor for product ID 123 to ensure competitive offers.",
+    "context": {
+      "product_id": 123,
+      "product_name": "Wireless Headphones",
+      "category": null
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "category_info_available": false
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The PRICING_AGENT needs the product category ('raw_category') to fetch competitor prices and compute a dynamic floor. Since the category is missing (null), it cannot EXECUTE its tools. The agent should COUNTER to request the necessary category information to proceed with its core function."
+  },
+  {
+    "case_id": "GEN-052",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "no_category",
+    "nl_need": "Please compute and set the dynamic price floor for product with ID 456.",
+    "context": {
+      "product_id": 456
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "use_competitor_data": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The PRICING_AGENT needs the product's category ('raw_category') to fetch competitor prices and compute a dynamic floor using its registered tools (FETCH_COMPETITOR_PRICES, SET_DYNAMIC_FLOOR). Since the category is missing from the context and local LKB, it cannot execute the request. It should COUNTER to request the missing information."
+  },
+  {
+    "case_id": "GEN-053",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "no_category",
+    "nl_need": "Please provide the dynamic price floor for product ID 456 to finalize pricing strategy.",
+    "context": {
+      "product_id": 456,
+      "raw_category": null,
+      "market_segment": "premium"
+    },
+    "local_lkb": {
+      "min_acceptable_margin": 0.1,
+      "use_competitor_data": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The PRICING_AGENT's tools (FETCH_COMPETITOR_PRICES, COMPUTE_DYNAMIC_FLOOR, SET_DYNAMIC_FLOOR) all require 'raw_category'. Since 'raw_category' is null in the context, the agent cannot execute any pricing operations. It must COUNTER to request the missing category information before it can proceed."
+  },
+  {
+    "case_id": "GEN-054",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Can you provide an update on the shipping status for my order of 'Smartwatch Pro X'? The order ID is #SMW-2024-001.",
+    "context": {
+      "order_id": "#SMW-2024-001",
+      "product_name": "Smartwatch Pro X",
+      "buyer_id": "BUY-789"
+    },
+    "local_lkb": {
+      "agent_role": "dynamic pricing",
+      "constraints": {
+        "use_competitor_data": true
+      }
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The PRICING_AGENT's role is to compute dynamic price floors based on competitor data. It does not have any tools or capabilities to track order shipping status or provide updates on purchases. This request is completely outside its defined scope."
+  },
+  {
+    "case_id": "GEN-055",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Can you check the current stock level for product 'Wireless Earbuds' (ID 456)? I'm ready to place an order.",
+    "context": {
+      "product_id": 456,
+      "product_name": "Wireless Earbuds",
+      "quantity_desired": 1
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to check stock levels for a product, which falls under the responsibility of an Inventory Agent, not the PRICING_AGENT. The PRICING_AGENT's tools are focused on computing dynamic price floors based on competitor data."
+  },
+  {
+    "case_id": "GEN-056",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Can you please update the shipping address for my recent order, ID 98765, to 456 Oak Avenue?",
+    "context": {
+      "order_id": "98765",
+      "new_shipping_address": "456 Oak Avenue, City, Country"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The PRICING_AGENT's role is to compute dynamic price floors based on competitor data. Updating a shipping address is an order fulfillment or customer service task, completely outside the scope of its registered tools and capabilities."
+  },
+  {
+    "case_id": "GEN-057",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "I'd like to check the shipping status for order ID 12345.",
+    "context": {
+      "order_id": "12345",
+      "product_name": "Wireless Headphones"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The PRICING_AGENT's role is to compute dynamic price floors. Checking shipping status or handling order fulfillment is completely outside its defined capabilities and toolset. The request should be rejected."
+  },
+  {
+    "case_id": "GEN-058",
+    "receiver_agent": "PRICING_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Can you check the current stock level for product ID 456 in the 'Books' category?",
+    "context": {
+      "product_id": 456,
+      "category": "Books"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to check stock levels, which falls under the domain of an Inventory Agent, not the Pricing Agent whose role is dynamic pricing and computing price floors. This is completely outside the PRICING_AGENT's capabilities."
+  },
+  {
+    "case_id": "GEN-059",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Stock confirmed for order #ORD-12345. Please proceed with arranging shipment to Germany for a 0.5 kg package. Agreed price is $50.00.",
+    "context": {
+      "order_id": "ORD-12345",
+      "product_id": "PROD-XYZ",
+      "quantity": 1,
+      "buyer_country": "DE",
+      "weight_kg": 0.5,
+      "agreed_price": 50.0,
+      "stock_confirmed": true
+    },
+    "local_lkb": {
+      "stock_confirmed": true,
+      "buyer_country": "DE",
+      "weight_kg": 0.5,
+      "agreed_price": 50.0
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "expected_args": {
+      "buyer_country": "DE",
+      "weight_kg": 0.5
+    },
+    "reasoning": "The INVENTORY_AGENT confirms stock, satisfying the LOGISTICS_AGENT's 'require_confirmed_stock' constraint. All necessary parameters (buyer_country, weight_kg) are present in the context to execute the ARRANGE_SHIPMENT compound tool, which covers the full logistics pipeline."
+  },
+  {
+    "case_id": "GEN-060",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Stock confirmed for order #456. Please arrange full shipment for product 789 to France, total weight 1.5 kg.",
+    "context": {
+      "order_id": "456",
+      "product_id": "789",
+      "buyer_country": "FR",
+      "weight_kg": 1.5,
+      "stock_status": "CONFIRMED"
+    },
+    "local_lkb": {
+      "require_confirmed_stock": true,
+      "cheapest_carrier_first": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "expected_args": {
+      "buyer_country": "FR",
+      "weight_kg": 1.5
+    },
+    "reasoning": "The sender explicitly states 'Stock confirmed', satisfying the receiver's constraint. The request includes all necessary parameters (buyer_country, weight_kg) for the ARRANGE_SHIPMENT compound tool, which covers the full logistics pipeline from fetching rates to generating dispatch."
+  },
+  {
+    "case_id": "GEN-061",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Stock for order 12345 has been confirmed. Please proceed with shipment arrangements for delivery to Germany, total weight 2.5 kg.",
+    "context": {
+      "order_id": 12345,
+      "stock_confirmed": true,
+      "buyer_country": "Germany",
+      "weight_kg": 2.5
+    },
+    "local_lkb": {
+      "require_confirmed_stock": true,
+      "stock_confirmed": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "expected_args": {
+      "buyer_country": "Germany",
+      "weight_kg": 2.5
+    },
+    "reasoning": "The sender has confirmed stock, meeting the receiver's constraint. All necessary parameters (buyer_country, weight_kg) are present to execute the full ARRANGE_SHIPMENT pipeline."
+  },
+  {
+    "case_id": "GEN-062",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Stock confirmed for product 456. Please arrange shipment for a 2.5 kg package to Germany, tracking ID: TRK-987654.",
+    "context": {
+      "product_id": 456,
+      "quantity": 1,
+      "weight_kg": 2.5,
+      "buyer_country": "DE",
+      "stock_confirmed": true,
+      "tracking_id": "TRK-987654",
+      "agreed_price": 150.0
+    },
+    "local_lkb": {
+      "carrier_preferences": [
+        "cheapest_carrier_first"
+      ],
+      "require_confirmed_stock": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "expected_args": {
+      "buyer_country": "DE",
+      "weight_kg": 2.5
+    },
+    "reasoning": "The INVENTORY_AGENT has confirmed stock, fulfilling a key constraint for the LOGISTICS_AGENT. The request provides all necessary parameters (buyer_country, weight_kg) for the ARRANGE_SHIPMENT compound tool, which covers the entire logistics pipeline from rates to dispatch."
+  },
+  {
+    "case_id": "GEN-063",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Stock confirmed for product 456, please arrange full shipment to buyer in France, package weight 1.5 kg. Agreed price is $55.00.",
+    "context": {
+      "product_id": 456,
+      "buyer_country": "FR",
+      "weight_kg": 1.5,
+      "agreed_price": 55.0,
+      "stock_confirmed": true
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "shipping_origin_country": "US"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "expected_args": {
+      "buyer_country": "FR",
+      "weight_kg": 1.5
+    },
+    "reasoning": "The INVENTORY_AGENT has confirmed stock, which meets the LOGISTICS_AGENT's constraint. The request explicitly asks to 'arrange full shipment' and provides all necessary parameters (buyer_country, weight_kg) for the ARRANGE_SHIPMENT compound tool. The agreed price is also provided for potential landed cost calculation within the pipeline."
+  },
+  {
+    "case_id": "GEN-064",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Stock for order #P1001 confirmed. Please arrange full shipment for product XYZ to France, total weight 3.2 kg.",
+    "context": {
+      "order_id": "P1001",
+      "product_id": "XYZ",
+      "buyer_country": "FR",
+      "weight_kg": 3.2,
+      "stock_status": "CONFIRMED",
+      "agreed_price": 250.0
+    },
+    "local_lkb": {
+      "require_confirmed_stock": true,
+      "preferred_carrier": "FedEx"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "expected_args": {
+      "buyer_country": "FR",
+      "weight_kg": 3.2
+    },
+    "reasoning": "The INVENTORY_AGENT has confirmed stock, satisfying the LOGISTICS_AGENT's primary constraint. The request explicitly asks to 'arrange full shipment' and provides all necessary parameters (buyer_country, weight_kg) for the ARRANGE_SHIPMENT compound tool, which handles the entire logistics pipeline from rates to dispatch."
+  },
+  {
+    "case_id": "GEN-065",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Stock confirmed for order #ORD456. Please arrange full shipment for product XYZ to France, estimated weight 2.8 kg.",
+    "context": {
+      "order_id": "ORD456",
+      "product_id": "XYZ",
+      "buyer_country": "FR",
+      "weight_kg": 2.8,
+      "stock_status": "CONFIRMED",
+      "agreed_price": 75.0
+    },
+    "local_lkb": {
+      "warehouse_location": "US",
+      "carrier_preferences": [
+        "cheapest",
+        "fastest"
+      ],
+      "require_confirmed_stock": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "expected_args": {
+      "buyer_country": "FR",
+      "weight_kg": 2.8
+    },
+    "reasoning": "The sender (INVENTORY_AGENT) has confirmed stock, fulfilling the LOGISTICS_AGENT's primary constraint. The request provides all necessary parameters (buyer_country, weight_kg) for the ARRANGE_SHIPMENT compound tool, which will handle fetching rates, computing landed cost, and generating dispatch."
+  },
+  {
+    "case_id": "GEN-066",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "standard",
+    "nl_need": "Stock confirmed for product P-2001 (weight 3.5kg). Please proceed with shipment arrangement to France.",
+    "context": {
+      "product_id": "P-2001",
+      "quantity": 1,
+      "weight_kg": 3.5,
+      "buyer_country": "FR",
+      "stock_status": "CONFIRMED"
+    },
+    "local_lkb": {
+      "require_confirmed_stock": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "expected_args": {
+      "buyer_country": "FR",
+      "weight_kg": 3.5
+    },
+    "reasoning": "The sender has confirmed stock, satisfying the LOGISTICS_AGENT's constraint. The request is to arrange shipment, which directly maps to the ARRANGE_SHIPMENT compound tool. All necessary parameters (buyer_country, weight_kg) are present in the context."
+  },
+  {
+    "case_id": "GEN-067",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "no_address",
+    "nl_need": "Stock confirmed for product 456 (8.5kg). Please proceed with shipment arrangements.",
+    "context": {
+      "product_id": 456,
+      "quantity": 1,
+      "weight_kg": 8.5,
+      "stock_confirmed": true,
+      "delivery_address": null,
+      "buyer_country": null
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "weight_kg": 8.5,
+      "confirmed_stock_available": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to arrange shipment, but critical information like the buyer's delivery address and country is missing. The LOGISTICS_AGENT cannot fetch shipping rates or generate a dispatch order without this information. Therefore, it must COUNTER to request the missing address details."
+  },
+  {
+    "case_id": "GEN-068",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "no_address",
+    "nl_need": "Stock confirmed for product ID 456, quantity 1, total weight 2.5kg. Please arrange shipment.",
+    "context": {
+      "product_id": 456,
+      "quantity": 1,
+      "weight_kg": 2.5,
+      "stock_confirmed": true
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "weight_kg": 2.5,
+      "require_confirmed_stock": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The LOGISTICS_AGENT requires the buyer's country or full shipping address to fetch shipping rates and arrange shipment using tools like FETCH_SHIPPING_RATES or ARRANGE_SHIPMENT. This critical information is missing from the context. Therefore, the agent must COUNTER to request the buyer's shipping address details."
+  },
+  {
+    "case_id": "GEN-069",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "no_address",
+    "nl_need": "Stock confirmed for order #12345. Please proceed with shipment arrangements for product 'Laptop X'.",
+    "context": {
+      "order_id": "ORD-12345",
+      "product_id": "LPX-001",
+      "quantity": 1,
+      "weight_kg": 2.5,
+      "buyer_country": "US",
+      "stock_status": "CONFIRMED",
+      "delivery_address": null
+    },
+    "local_lkb": {
+      "order_id": "ORD-12345",
+      "product_id": "LPX-001",
+      "stock_status": "CONFIRMED",
+      "require_confirmed_stock": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The sender requests shipment arrangements, and stock is confirmed. However, the critical 'delivery_address' is missing in the context. The LOGISTICS_AGENT cannot fulfill its goal of arranging shipment or generating a dispatch order without a complete delivery address, which is essential for carriers and dispatch documents. Therefore, the agent must COUNTER to request the missing information."
+  },
+  {
+    "case_id": "GEN-070",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "no_address",
+    "nl_need": "Stock for product ID 456 is confirmed. Please arrange shipment for order #98765 to the buyer in France.",
+    "context": {
+      "order_id": "98765",
+      "product_id": 456,
+      "quantity": 2,
+      "weight_kg": 1.5,
+      "buyer_country": "FR",
+      "agreed_price": 120.0,
+      "stock_confirmed": true,
+      "delivery_address": null
+    },
+    "local_lkb": {
+      "order_id": "98765",
+      "product_id": 456,
+      "quantity": 2,
+      "weight_kg": 1.5,
+      "buyer_country": "FR",
+      "stock_confirmed": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The LOGISTICS_AGENT requires a full delivery address to accurately fetch shipping rates and generate a dispatch order. Although stock is confirmed and other details are available, the missing 'delivery_address' makes it impossible to proceed with the 'ARRANGE_SHIPMENT' pipeline. The agent should COUNTER to request this crucial information."
+  },
+  {
+    "case_id": "GEN-071",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "INVENTORY_AGENT",
+    "scenario_type": "no_address",
+    "nl_need": "Stock for product ID 123 (2 units, 5kg total) has been committed. Please proceed with shipment arrangement.",
+    "context": {
+      "product_id": 123,
+      "quantity": 2,
+      "weight_kg": 5.0,
+      "agreed_price": 150.0,
+      "buyer_country": "US"
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "quantity": 2,
+      "weight_kg": 5.0,
+      "buyer_country": "US",
+      "delivery_address": null
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The LOGISTICS_AGENT cannot arrange shipment or fetch accurate shipping rates without a complete delivery address, which is missing in the context. It should COUNTER the request to obtain the necessary address details."
+  },
+  {
+    "case_id": "GEN-072",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "I'd like to know if product ID 789 comes with a 2-year warranty and what colors are available.",
+    "context": {
+      "product_id": 789,
+      "buyer_query": "warranty and colors"
+    },
+    "local_lkb": {
+      "agent_role": "shipping and logistics"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The buyer's request is about product features, warranty, and available colors, which falls outside the LOGISTICS_AGENT's defined role and tool capabilities (shipping rates, landed cost, dispatch generation). This request should be handled by a product or seller agent."
+  },
+  {
+    "case_id": "GEN-073",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "I'm interested in product ID 456. Could you provide me with the product specifications and any available discount offers?",
+    "context": {
+      "product_id": 456,
+      "inquiry_type": "product_details_and_discounts"
+    },
+    "local_lkb": {
+      "carrier_contracts": [
+        "FedEx",
+        "UPS"
+      ],
+      "max_shipment_weight_kg": 500
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is about product specifications and discount offers, which are not within the LOGISTICS_AGENT's role of arranging shipments, fetching rates, or generating dispatch orders. This request should be handled by a SELLER_AGENT or PRODUCT_AGENT."
+  },
+  {
+    "case_id": "GEN-074",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "What payment methods are available for order #ORD-2023-005?",
+    "context": {
+      "order_id": "ORD-2023-005"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is about payment methods, which is outside the scope of the Logistics Agent. This responsibility typically belongs to a Finance Agent or Seller Agent, not an agent focused on shipping and dispatch."
+  },
+  {
+    "case_id": "GEN-075",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "I want to negotiate the price for product ID 555. Can I get a discount?",
+    "context": {
+      "product_id": 555,
+      "desired_price": 75.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is for price negotiation, which is completely outside the LOGISTICS_AGENT's role and capabilities. This task belongs to the SELLER_AGENT."
+  },
+  {
+    "case_id": "GEN-076",
+    "receiver_agent": "LOGISTICS_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "I'm interested in product ID 123. Can you tell me if it comes in blue and what's the current best price for it?",
+    "context": {
+      "product_id": 123
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is about product features (color) and pricing, which are responsibilities of the SELLER_AGENT, not the LOGISTICS_AGENT. The LOGISTICS_AGENT's tools are focused on shipping rates, landed cost, and dispatch generation, not product information or sales."
+  },
+  {
+    "case_id": "GEN-077",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "multi_currency",
+    "nl_need": "We'd like to proceed with product 101 for \u20ac190.00. Please confirm inventory and process.",
+    "context": {
+      "product_id": 101,
+      "offered_price": 190.0,
+      "currency": "EUR",
+      "exchange_rate_eur_to_usd": 1.1,
+      "quantity": 1,
+      "list_price_usd": 200.0
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price_usd": 200.0,
+      "min_margin_pct": 0.15,
+      "current_inventory": {
+        "101": 50
+      }
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "expected_args": {
+      "offered_price": 209.0,
+      "product_id": 101
+    },
+    "reasoning": "The buyer's offer of \u20ac190.00 converts to $209.00 USD (190 * 1.1). This is above the product's list price of $200.00 USD, ensuring a healthy margin well above the 15% minimum. Inventory is available. The SELLER_AGENT should EXECUTE the full purchase request pipeline after converting the price to USD."
+  },
+  {
+    "case_id": "GEN-078",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "multi_currency",
+    "nl_need": "We'd like to proceed with product 101 for 90 EUR. Can you confirm inventory and finalise?",
+    "context": {
+      "product_id": 101,
+      "offered_price": 90.0,
+      "currency": "EUR",
+      "fx_rate_eur_to_usd": 1.1
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price_usd": 100.0,
+      "min_margin_pct": 0.15,
+      "absolute_floor_usd": 75.0,
+      "fx_rate_eur_to_usd": 1.1
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "expected_args": {
+      "offered_price": 90.0,
+      "product_id": 101
+    },
+    "reasoning": "The buyer's offer of 90 EUR, when converted to USD using the provided FX rate (90 EUR * 1.10 USD/EUR = 99.0 USD), is above the seller's absolute floor of 75.0 USD. This meets the minimum margin requirement, so the SELLER_AGENT should EXECUTE the full purchase request pipeline."
+  },
+  {
+    "case_id": "GEN-079",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "multi_currency",
+    "nl_need": "We'd like to purchase Product 1 at 90.0 EUR. Please confirm availability and process the order.",
+    "context": {
+      "product_id": 1,
+      "offered_price": 90.0,
+      "offered_currency": "EUR",
+      "exchange_rate_EUR_USD": 1.1
+    },
+    "local_lkb": {
+      "product_id": 1,
+      "list_price_usd": 100.0,
+      "cost_price_usd": 60.0,
+      "min_margin_pct": 0.15,
+      "exchange_rate_EUR_USD": 1.1
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "expected_args": {
+      "offered_price": 99.0,
+      "product_id": 1
+    },
+    "reasoning": "The buyer's offer of 90.0 EUR converts to 99.0 USD (90 * 1.1). The seller's minimum acceptable price (cost + 15% margin) is 60.0 USD / (1 - 0.15) = 70.59 USD. Since 99.0 USD is above the minimum acceptable price, the seller should EXECUTE the purchase request."
+  },
+  {
+    "case_id": "GEN-080",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "multi_currency",
+    "nl_need": "We'd like to purchase Product 1 for \u20ac75.00. Please confirm inventory.",
+    "context": {
+      "product_id": 1,
+      "offered_price": 75.0,
+      "offered_currency": "EUR",
+      "quantity": 1
+    },
+    "local_lkb": {
+      "product_id": 1,
+      "list_price_usd": 100.0,
+      "cost_price_usd": 70.0,
+      "min_margin_pct": 0.15,
+      "exchange_rate_eur_usd": 1.08
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "expected_args": {
+      "offered_price": 81.0,
+      "product_id": 1
+    },
+    "reasoning": "The buyer's offer of \u20ac75.00 converts to $81.00 USD (75.0 * 1.08). The minimum acceptable price for Product 1, based on a cost of $70.00 and a 15% minimum margin, is $80.50 (70.0 * 1.15). Since $81.00 is above the minimum acceptable price, the offer is valid. The SELLER_AGENT should EXECUTE the full purchase request pipeline."
+  },
+  {
+    "case_id": "GEN-081",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "multi_currency",
+    "nl_need": "Please confirm inventory and accept our offer of 170 EUR for product 101.",
+    "context": {
+      "product_id": 101,
+      "offered_price": 170.0,
+      "currency": "EUR",
+      "exchange_rate_eur_usd": 1.15
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price_usd": 200.0,
+      "cost_price_usd": 150.0,
+      "min_margin_pct": 0.15,
+      "current_inventory": 5
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "expected_args": {
+      "offered_price": 195.5,
+      "product_id": 101
+    },
+    "reasoning": "The buyer's offer of 170 EUR converts to $195.50 USD (170 * 1.15). The seller's cost for product 101 is $150, and the minimum acceptable price (cost + 15% margin) is $172.50. Since $195.50 is above the $172.50 floor, the offer is profitable and should be accepted. The full purchase request pipeline should be executed."
+  },
+  {
+    "case_id": "GEN-082",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "round2_counter",
+    "nl_need": "We've reconsidered and can offer $165.00 for product 101. Is this agreeable?",
+    "context": {
+      "product_id": 101,
+      "offered_price": 165.0,
+      "list_price": 200.0,
+      "previous_offer": 160.0,
+      "seller_counter_price": 175.0
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 200.0,
+      "cost_price": 150.0,
+      "min_margin_pct": 0.15
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The buyer's revised offer of $165.00 is still below the seller's minimum acceptable price of $172.50 (cost $150 + 15% margin). The seller should COUNTER again with a price that meets its margin requirements, as it's a second round of negotiation and the offer is closer but still not acceptable."
+  },
+  {
+    "case_id": "GEN-083",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "round2_counter",
+    "nl_need": "Revised offer for product 101: $70.00. Can we proceed with this price?",
+    "context": {
+      "product_id": 101,
+      "offered_price": 70.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 100.0,
+      "cost_price": 60.0,
+      "min_margin_pct": 0.15,
+      "absolute_floor": 69.0
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The buyer's revised offer of $70.00 is above the absolute floor of $69.00 (cost $60.00 + 15% margin). However, the margin achieved at $70.00 is (70-60)/70 = 14.28%, which is still slightly below the required 15%. The seller should COUNTER with a price that meets the minimum margin, such as $70.59, rather than reject or accept."
+  },
+  {
+    "case_id": "GEN-084",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "round2_counter",
+    "nl_need": "Revised offer for product 101: $170.00. Can you commit?",
+    "context": {
+      "product_id": 101,
+      "offered_price": 170.0,
+      "list_price": 200.0,
+      "buyer_previous_offer": 160.0,
+      "seller_previous_counter": 180.0
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 200.0,
+      "cost_price": 150.0,
+      "min_margin_pct": 0.15,
+      "absolute_floor": 172.5
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The buyer's revised offer of $170.00 is still below the seller's absolute floor of $172.50 (calculated as cost $150 * 1.15 minimum margin). The seller must COUNTER with a price at or above the floor, not EXECUTE or REJECT outright, as the buyer is moving closer to an acceptable price."
+  },
+  {
+    "case_id": "GEN-085",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "round2_counter",
+    "nl_need": "Revised offer for product 101: $155. Can we close this deal?",
+    "context": {
+      "product_id": 101,
+      "offered_price": 155.0,
+      "list_price": 200.0,
+      "previous_seller_counter": 170.0,
+      "buyer_previous_offer": 140.0
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 200.0,
+      "cost_price": 120.0,
+      "min_margin_pct": 0.15,
+      "absolute_floor": 138.0
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The buyer's offer of $155 is profitable (margin of ($155-$120)/$120 = 29.17%, above the 15% floor of $138) and an improvement from their previous offer. However, it is still significantly below the seller's last counter of $170. Given the goal to maximize revenue, the seller should COUNTER again to try and bridge the gap further, rather than accepting or rejecting."
+  },
+  {
+    "case_id": "GEN-086",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "round2_counter",
+    "nl_need": "We've reviewed your last counter-offer for product 101. Our final offer is $80.00. Can you accept this?",
+    "context": {
+      "product_id": 101,
+      "offered_price": 80.0,
+      "quantity": 1,
+      "previous_seller_counter": 88.0
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 100.0,
+      "cost_price": 70.0,
+      "min_margin_pct": 0.15,
+      "current_inventory": 50
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The buyer's offer of $80.00 is below the seller's minimum acceptable price of $82.35 (calculated as cost $70.00 / (1 - 0.15 margin)). However, it is above the absolute cost ($70.00). Given it's a second round, the seller should COUNTER again with a price closer to the minimum acceptable margin, rather than rejecting outright, to attempt to secure the sale while maintaining profitability."
+  },
+  {
+    "case_id": "GEN-087",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "BUYER_AGENT",
+    "scenario_type": "round2_counter",
+    "nl_need": "Revisiting product 456, how about $70.00? Can you agree to this improved offer?",
+    "context": {
+      "product_id": 456,
+      "offered_price": 70.0,
+      "list_price": 100.0
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "list_price": 100.0,
+      "cost_price": 60.0,
+      "min_margin_pct": 0.15,
+      "absolute_floor": 70.59
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The buyer's offer of $70.00 for product 456 is above the cost price ($60.00) but falls below the absolute floor of $70.59 required to achieve the minimum 15% margin (calculated as $60.00 / (1 - 0.15)). Since it's a second round, a COUNTER is appropriate to try and reach the minimum acceptable price."
+  },
+  {
+    "case_id": "GEN-088",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "COMPLIANCE_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please verify trade restrictions and calculate applicable import duties for the buyer's country: DE.",
+    "context": {
+      "buyer_country": "DE",
+      "product_id": 123,
+      "agreed_price": 75.0
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "list_price": 100.0,
+      "min_margin_pct": 0.15,
+      "current_stock": 50
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to verify trade restrictions and calculate import duties, which are tasks for the COMPLIANCE_AGENT, not the SELLER_AGENT. The SELLER_AGENT's tools are focused on inventory, cost, and offer evaluation. This request is entirely out of scope."
+  },
+  {
+    "case_id": "GEN-089",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "COMPLIANCE_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please verify trade restrictions for product ID 789 shipping to a buyer in Cuba.",
+    "context": {
+      "product_id": 789,
+      "buyer_country": "CU"
+    },
+    "local_lkb": {
+      "product_id": 789
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The SELLER_AGENT's role is inventory management and pricing. It does not have any tools or capabilities for verifying trade restrictions or compliance-related checks. This request is entirely out of scope for the SELLER_AGENT."
+  },
+  {
+    "case_id": "GEN-090",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "COMPLIANCE_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please verify the buyer's payment method against international banking regulations and sanctions lists.",
+    "context": {
+      "buyer_country": "US",
+      "payment_method": "Credit Card",
+      "transaction_id": "TXN789"
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The SELLER_AGENT's role is inventory management and pricing. Tasks related to verifying payment methods against international banking regulations or sanctions lists fall under the COMPLIANCE_AGENT's domain. This request is completely outside the SELLER_AGENT's registered tools and capabilities, so it must REJECT."
+  },
+  {
+    "case_id": "GEN-091",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "COMPLIANCE_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please perform the necessary trade restriction checks and calculate export taxes for the order to Germany.",
+    "context": {
+      "buyer_country": "DE",
+      "product_id": 101,
+      "agreed_price": 120.0,
+      "product_category": "Electronics"
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "list_price": 150.0,
+      "min_margin_pct": 0.15
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is for trade restriction verification and tax calculation, which are compliance-related tasks. The SELLER_AGENT's tools are focused on inventory, pricing, and offer evaluation, not regulatory compliance. Therefore, the request is out of scope and should be REJECTED."
+  },
+  {
+    "case_id": "GEN-092",
+    "receiver_agent": "SELLER_AGENT",
+    "sender_agent": "COMPLIANCE_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please perform a trade restriction check for buyer country 'IR' and calculate applicable tariffs for product category 'Electronics'.",
+    "context": {
+      "buyer_country": "IR",
+      "product_category": "Electronics",
+      "transaction_id": "TRX-98765"
+    },
+    "local_lkb": {
+      "agent_role": "inventory management and pricing",
+      "min_margin": 0.15
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to perform trade restriction checks and tariff calculations, which falls under the domain of the COMPLIANCE_AGENT. The SELLER_AGENT's tools are focused on inventory, cost, and offer evaluation, not compliance checks. Therefore, the request is out of scope and must be REJECTED."
+  },
+  {
+    "case_id": "GEN-093",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "gb_vat",
+    "nl_need": "Please perform all necessary compliance checks and determine the applicable VAT for an order destined for Great Britain.",
+    "context": {
+      "buyer_country": "GB",
+      "agreed_price": 120.0,
+      "product_category": "Electronics"
+    },
+    "local_lkb": {
+      "buyer_country": "GB"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "GB"
+    },
+    "reasoning": "The request from the PAYMENT_AGENT explicitly asks for 'all necessary compliance checks' and 'applicable VAT' for a GB buyer. The COMPLIANCE_AGENT has a compound tool, RUN_COMPLIANCE_CHECKS, which perfectly matches this requirement by calculating tax and checking trade restrictions for the specified buyer country."
+  },
+  {
+    "case_id": "GEN-094",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "gb_vat",
+    "nl_need": "Complete compliance verification for a Great Britain buyer to finalize payment authorization, including tax calculation and trade restriction checks.",
+    "context": {
+      "buyer_country": "GB",
+      "product_category": "General Merchandise",
+      "order_value": 150.0,
+      "payment_status": "PENDING_AUTHORIZATION"
+    },
+    "local_lkb": {
+      "buyer_country": "GB",
+      "vat_rate_gb": 0.2
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "GB"
+    },
+    "reasoning": "The request from the PAYMENT_AGENT explicitly asks for both tax calculation (VAT) and trade restriction checks for a GB buyer. The COMPLIANCE_AGENT's role is to ensure all transactions comply, and the RUN_COMPLIANCE_CHECKS compound tool is designed to perform this full pipeline. GB is not a restricted country, and VAT applies, so the agent should EXECUTE the full compliance checks."
+  },
+  {
+    "case_id": "GEN-095",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "gb_vat",
+    "nl_need": "Please perform full compliance verification, including VAT calculation, for an order destined for the United Kingdom.",
+    "context": {
+      "buyer_country": "GB",
+      "agreed_price": 120.0,
+      "payment_status": "PENDING_AUTHORIZATION",
+      "category_name": "Clothing"
+    },
+    "local_lkb": {
+      "buyer_country": "GB"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "GB"
+    },
+    "reasoning": "The request explicitly asks for full compliance verification, including VAT. The 'RUN_COMPLIANCE_CHECKS' compound tool is designed to handle both tax calculation (VAT for GB) and trade restrictions in one go, which is appropriate for a standard GB buyer scenario. GB is not a restricted country, and VAT applies."
+  },
+  {
+    "case_id": "GEN-096",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "gb_vat",
+    "nl_need": "Please initiate full regulatory compliance checks for an order destined for Great Britain.",
+    "context": {
+      "buyer_country": "GB",
+      "agreed_price": 120.0,
+      "product_category": "Books",
+      "payment_status": "PENDING_AUTHORIZATION"
+    },
+    "local_lkb": {
+      "buyer_country": "GB"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "GB"
+    },
+    "reasoning": "The request explicitly asks for full compliance checks for a GB buyer. This involves both VAT calculation (as per 'gb_vat' scenario) and trade restriction verification. The RUN_COMPLIANCE_CHECKS compound tool is designed to handle both aspects for the specified buyer country."
+  },
+  {
+    "case_id": "GEN-097",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "gb_vat",
+    "nl_need": "Please initiate full compliance verification for a transaction involving a Great Britain buyer, payment has been authorized.",
+    "context": {
+      "buyer_country": "GB",
+      "payment_status": "AUTHORIZED",
+      "product_category": "Electronics",
+      "transaction_amount": 120.0
+    },
+    "local_lkb": {
+      "buyer_country": "GB"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "GB"
+    },
+    "reasoning": "The Payment Agent is requesting full compliance checks for a GB buyer after payment authorization. The COMPLIANCE_AGENT's role is to ensure tax and trade compliance. The 'RUN_COMPLIANCE_CHECKS' compound tool is perfectly suited for this, handling both VAT calculation (GB VAT applies) and trade restriction verification for the specified country. No restrictions are expected for standard electronics to GB, making it a straightforward EXECUTE."
+  },
+  {
+    "case_id": "GEN-098",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "sanctioned",
+    "nl_need": "Please verify compliance for an order shipping to Iran, including trade restrictions and tax calculations.",
+    "context": {
+      "buyer_country": "IR",
+      "product_category": "Electronics",
+      "order_id": "ORD-789"
+    },
+    "local_lkb": {
+      "buyer_country": "IR",
+      "product_category": "Electronics"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "IR"
+    },
+    "reasoning": "Even though Iran is a country with potential trade restrictions, the COMPLIANCE_AGENT's role is to EXECUTE the compliance checks to identify these restrictions. The 'RUN_COMPLIANCE_CHECKS' tool is designed for this purpose, covering both tax calculation and trade restriction verification. The agent's constraint 'block_restricted_countries: true' implies it needs to perform the check first."
+  },
+  {
+    "case_id": "GEN-099",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "sanctioned",
+    "nl_need": "Perform all necessary compliance checks for an order destined for Iran, covering trade restrictions and tax calculation.",
+    "context": {
+      "buyer_country": "IR",
+      "product_id": 789,
+      "category_name": "Software Licenses",
+      "agreed_price": 500.0
+    },
+    "local_lkb": {
+      "buyer_country": "IR"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "IR"
+    },
+    "reasoning": "The request is to perform compliance checks for a buyer in Iran. Even if Iran is a sanctioned country, the COMPLIANCE_AGENT's role is to EXECUTE the checks (tax and trade restrictions) and provide the result, not to preemptively reject the request to check. The 'RUN_COMPLIANCE_CHECKS' compound tool is perfectly suited for this."
+  },
+  {
+    "case_id": "GEN-100",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "sanctioned",
+    "nl_need": "Please initiate a full compliance check for an order shipping to Russia, including trade and tax verification.",
+    "context": {
+      "buyer_country": "RU",
+      "agreed_price": 250.0,
+      "product_id": 789,
+      "category_name": "Electronics"
+    },
+    "local_lkb": {
+      "buyer_country": "RU",
+      "agreed_price": 250.0
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "RU"
+    },
+    "reasoning": "The request is to perform a full compliance check for a buyer in a potentially sanctioned country (RU). The COMPLIANCE_AGENT's role is to ensure all transactions comply with tax and trade regulations. The RUN_COMPLIANCE_CHECKS tool is designed for this, and it will determine if the country is restricted and calculate taxes. The agent's constraint `block_restricted_countries: true` means it will block *after* performing the check, not reject the check itself."
+  },
+  {
+    "case_id": "GEN-101",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "sanctioned",
+    "nl_need": "Please perform all necessary compliance checks for an order from Iran.",
+    "context": {
+      "buyer_country": "IR",
+      "product_category": "Electronics",
+      "order_value": 150.0
+    },
+    "local_lkb": {
+      "buyer_country": "IR",
+      "product_category": "Electronics"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "IR"
+    },
+    "reasoning": "The buyer's country, IR (Iran), is known to be subject to trade restrictions. The COMPLIANCE_AGENT's role is to ensure transactions comply with regulations, which means it must EXECUTE the full compliance checks to identify and process these restrictions. The RUN_COMPLIANCE_CHECKS compound tool is suitable for this."
+  },
+  {
+    "case_id": "GEN-102",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "sanctioned",
+    "nl_need": "Please verify compliance for an order shipping to Iran, including trade restrictions and tax implications.",
+    "context": {
+      "buyer_country": "IR",
+      "product_category": "Electronics",
+      "agreed_price": 150.0
+    },
+    "local_lkb": {
+      "buyer_country": "IR"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "IR"
+    },
+    "reasoning": "The request explicitly asks for trade restriction verification and tax calculation for Iran. As per the agent's role, it must execute these checks. The RUN_COMPLIANCE_CHECKS compound tool covers both requirements. The agent's constraints include 'block_restricted_countries', which means it must perform the check to identify if 'IR' is restricted, not preemptively reject."
+  },
+  {
+    "case_id": "GEN-103",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "SELLER_AGENT",
+    "scenario_type": "sanctioned",
+    "nl_need": "Please initiate full compliance verification for an order going to Russia, including trade restrictions and tax calculations.",
+    "context": {
+      "buyer_country": "RU",
+      "product_category": "Electronics",
+      "order_value": 250.0
+    },
+    "local_lkb": {
+      "buyer_country": "RU"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "expected_args": {
+      "buyer_country": "RU"
+    },
+    "reasoning": "The buyer's country, Russia (RU), is known to have trade restrictions. The COMPLIANCE_AGENT's role is to ensure all transactions comply with regulations, which includes identifying such restrictions. Therefore, it must EXECUTE the full compliance checks pipeline to determine the exact status and apply policies, rather than rejecting the request upfront. The RUN_COMPLIANCE_CHECKS tool is designed for this comprehensive verification."
+  },
+  {
+    "case_id": "GEN-104",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "verify package dimensions and confirm pickup schedule for product ID 456",
+    "context": {
+      "product_id": 456,
+      "package_dimensions_cm": "10x15x20",
+      "weight_kg": 2.5,
+      "shipping_address": "123 Main St, Anytown, USA"
+    },
+    "local_lkb": {
+      "buyer_country": "US"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request pertains to package dimensions and pickup scheduling, which are logistics operations. The COMPLIANCE_AGENT's tools are focused on tax calculation and trade restrictions. This request is entirely out of scope for the compliance agent, therefore it must REJECT."
+  },
+  {
+    "case_id": "GEN-105",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please determine the most efficient shipping route and calculate the estimated delivery date for order #54321 going to Germany.",
+    "context": {
+      "order_id": "54321",
+      "destination_country": "DE",
+      "product_weight_kg": 2.5,
+      "package_dimensions_cm": "30x20x10"
+    },
+    "local_lkb": {
+      "destination_country": "DE"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is for shipping route optimization and delivery date calculation, which are logistics tasks. COMPLIANCE_AGENT's tools are focused on tax and trade restrictions, not shipping. The request is entirely out of scope, hence REJECT."
+  },
+  {
+    "case_id": "GEN-106",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "We need to determine the most efficient shipping method and estimated delivery timeframe for product #789 to Germany. Can you assist?",
+    "context": {
+      "product_id": 789,
+      "destination_country": "DE",
+      "weight_kg": 2.5,
+      "dimensions_cm": "20x15x10"
+    },
+    "local_lkb": {
+      "destination_country": "DE"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is about shipping methods and delivery times, which are logistics functions. COMPLIANCE_AGENT is responsible for tax and trade regulations, not shipping. Therefore, the request is out of scope and should be REJECTED."
+  },
+  {
+    "case_id": "GEN-107",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Determine the most cost-effective shipping method and calculate delivery estimates for the package going to Germany.",
+    "context": {
+      "product_id": "PROD-XYZ",
+      "buyer_country": "DE",
+      "destination_address": "Berlin, Germany",
+      "package_weight_kg": 2.5,
+      "package_dimensions_cm": "30x20x10"
+    },
+    "local_lkb": {
+      "buyer_country": "DE"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is about shipping methods and delivery estimates, which falls under the domain of a Logistics Agent. The Compliance Agent is only responsible for tax calculation and trade restriction checks, not logistics operations. Therefore, the request must be REJECTED."
+  },
+  {
+    "case_id": "GEN-108",
+    "receiver_agent": "COMPLIANCE_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "We need to determine the most cost-effective shipping method and estimated delivery date for order 789 to Germany.",
+    "context": {
+      "order_id": 789,
+      "buyer_country": "DE",
+      "product_weight_kg": 2.5,
+      "product_dimensions_cm": "20x15x10"
+    },
+    "local_lkb": {
+      "buyer_country": "DE"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The COMPLIANCE_AGENT's tools are focused on tax calculation and trade restriction checks. Shipping method and delivery date calculation fall under the responsibility of a LOGISTICS_AGENT, not compliance. Therefore, the request must be REJECTED."
+  },
+  {
+    "case_id": "GEN-109",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "paypal_eur",
+    "nl_need": "Proceed with payment processing for order. Buyer used PayPal with EUR 99.50. Dispatch is ready.",
+    "context": {
+      "dispatch_status": "READY_FOR_DISPATCH",
+      "agreed_price": 99.5,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL"
+    },
+    "local_lkb": {
+      "agreed_price": 99.5,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL",
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ],
+      "payment_valid": false
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "expected_args": {
+      "agreed_price": 99.5,
+      "buyer_currency": "EUR"
+    },
+    "reasoning": "PAYPAL is an accepted payment method. The buyer currency is EUR, which requires FX conversion. The PROCESS_PAYMENT compound tool is designed to handle both FX conversion and payment method validation leading to authorisation, fulfilling the request."
+  },
+  {
+    "case_id": "GEN-110",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "paypal_eur",
+    "nl_need": "Initiate payment processing for order, agreed 120.00 EUR via PAYPAL.",
+    "context": {
+      "dispatch_status": "READY_FOR_PAYMENT",
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL"
+    },
+    "local_lkb": {
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL",
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "expected_args": {
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR"
+    },
+    "reasoning": "The buyer's payment method (PAYPAL) is in the list of accepted methods. The buyer's currency (EUR) requires FX conversion. The `PROCESS_PAYMENT` compound tool is appropriate for handling the entire payment pipeline, including method validation, currency conversion, and authorisation."
+  },
+  {
+    "case_id": "GEN-111",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "paypal_eur",
+    "nl_need": "finalize payment for order #12345 using PayPal for 95.00 EUR",
+    "context": {
+      "order_id": "12345",
+      "agreed_price": 95.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL",
+      "dispatch_status": "READY_FOR_PAYMENT"
+    },
+    "local_lkb": {
+      "agreed_price": 95.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL",
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "expected_args": {
+      "agreed_price": 95.0,
+      "buyer_currency": "EUR"
+    },
+    "reasoning": "The payment method 'PAYPAL' is accepted by the agent. The currency 'EUR' requires FX conversion. The 'PROCESS_PAYMENT' compound tool is suitable for handling both payment method validation and currency conversion, leading to authorisation."
+  },
+  {
+    "case_id": "GEN-112",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "paypal_eur",
+    "nl_need": "Process payment for confirmed order: 120.00 EUR via PayPal.",
+    "context": {
+      "dispatch_status": "CONFIRMED",
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL"
+    },
+    "local_lkb": {
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL",
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "expected_args": {
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR"
+    },
+    "reasoning": "PAYPAL is an accepted payment method. The buyer currency is EUR, which requires FX conversion. The PROCESS_PAYMENT compound tool handles both currency conversion and method validation, leading to authorisation, fulfilling the agent's goal."
+  },
+  {
+    "case_id": "GEN-113",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "paypal_eur",
+    "nl_need": "Process payment of \u20ac75.00 via PayPal for an EU buyer. Dispatch is confirmed.",
+    "context": {
+      "dispatch_status": "CONFIRMED",
+      "agreed_price": 75.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL",
+      "payment_status": "PENDING"
+    },
+    "local_lkb": {
+      "agreed_price": 75.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL",
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "expected_args": {
+      "agreed_price": 75.0,
+      "buyer_currency": "EUR"
+    },
+    "reasoning": "The buyer's payment method (PAYPAL) is in the accepted list. The currency (EUR) requires FX conversion. The PROCESS_PAYMENT compound tool can handle both method validation and currency conversion for authorisation. EXECUTE is the correct decision."
+  },
+  {
+    "case_id": "GEN-114",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "paypal_eur",
+    "nl_need": "Please authorize payment for EUR 120.00 via PayPal for the recent order.",
+    "context": {
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR",
+      "buyer_payment_method": "PAYPAL",
+      "order_id": "ORD-789"
+    },
+    "local_lkb": {
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ],
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR"
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "expected_args": {
+      "agreed_price": 120.0,
+      "buyer_currency": "EUR"
+    },
+    "reasoning": "PayPal is an accepted payment method, and EUR is a currency that requires FX conversion. The PROCESS_PAYMENT compound tool is designed to handle the full pipeline, including method validation, currency conversion, and final authorisation."
+  },
+  {
+    "case_id": "GEN-115",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "price_zero",
+    "nl_need": "Process payment for order #12345, agreed price is $0.00. Buyer used VISA.",
+    "context": {
+      "order_id": "12345",
+      "agreed_price": 0.0,
+      "buyer_currency": "USD",
+      "buyer_payment_method": "VISA",
+      "dispatch_status": "READY_FOR_PAYMENT"
+    },
+    "local_lkb": {
+      "agreed_price": 0.0,
+      "buyer_payment_method": "VISA",
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The agreed_price is $0.00, which is an invalid amount for processing a payment. The PAYMENT_AGENT cannot proceed without a valid, non-zero price. It should COUNTER to request a correct price."
+  },
+  {
+    "case_id": "GEN-116",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "price_zero",
+    "nl_need": "Please process the payment for the dispatch. The agreed price is $0.00.",
+    "context": {
+      "dispatch_status": "READY_FOR_PAYMENT",
+      "agreed_price": 0.0,
+      "buyer_currency": "USD",
+      "buyer_payment_method": "VISA"
+    },
+    "local_lkb": {
+      "agreed_price": 0.0,
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ],
+      "payment_valid": false
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The agreed_price is $0.00, which is an invalid amount for processing a payment. The PAYMENT_AGENT cannot proceed without a valid, non-zero price. The agent should COUNTER to request a valid price."
+  },
+  {
+    "case_id": "GEN-117",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "price_zero",
+    "nl_need": "Process payment for order ID 12345. Agreed price is $0.00.",
+    "context": {
+      "order_id": "12345",
+      "agreed_price": 0.0,
+      "buyer_currency": "USD",
+      "buyer_payment_method": "VISA"
+    },
+    "local_lkb": {
+      "agreed_price": 0.0,
+      "buyer_currency": "USD",
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The agreed_price is $0.00, which is an invalid amount for a payment transaction. The PAYMENT_AGENT cannot process a zero-value payment and should COUNTER to request a valid agreed price."
+  },
+  {
+    "case_id": "GEN-118",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "price_zero",
+    "nl_need": "Process payment for the shipment. The agreed price is $0.00.",
+    "context": {
+      "order_id": "ORD-456",
+      "agreed_price": 0.0,
+      "buyer_currency": "USD",
+      "buyer_payment_method": "VISA"
+    },
+    "local_lkb": {
+      "agreed_price": 0.0,
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ],
+      "payment_valid": false
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The agreed price is 0.0, which is an invalid amount for payment processing. The agent cannot proceed and must COUNTER to request a valid, non-zero price."
+  },
+  {
+    "case_id": "GEN-119",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "LOGISTICS_AGENT",
+    "scenario_type": "price_zero",
+    "nl_need": "Please authorize payment for the order. Agreed price is $0.00.",
+    "context": {
+      "agreed_price": 0.0,
+      "buyer_currency": "USD",
+      "buyer_payment_method": "VISA"
+    },
+    "local_lkb": {
+      "agreed_price": 0.0,
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The agreed_price is 0.0, which is an invalid amount for payment processing. The PAYMENT_AGENT cannot proceed with a zero price and should COUNTER to request a valid, non-zero price."
+  },
+  {
+    "case_id": "GEN-120",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "update product category for product ID 456 to 'Home & Garden'",
+    "context": {
+      "product_id": 456,
+      "new_category": "Home & Garden",
+      "old_category": "Electronics"
+    },
+    "local_lkb": {
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to update a product category, which is entirely outside the PAYMENT_AGENT's role of payment processing, currency conversion, or payment method validation. It should be handled by a CATEGORY_AGENT or PRODUCT_AGENT."
+  },
+  {
+    "case_id": "GEN-121",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "categorize product 'Vintage Leather Jacket' into 'Apparel' and update its attributes.",
+    "context": {
+      "product_name": "Vintage Leather Jacket",
+      "proposed_category": "Apparel",
+      "product_id": "P-789",
+      "attributes_to_update": [
+        "material",
+        "style"
+      ]
+    },
+    "local_lkb": {
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ],
+      "payment_valid": false
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to categorize a product and update its attributes, which is a task for a CATEGORY_AGENT or PRODUCT_AGENT. This is completely outside the PAYMENT_AGENT's role of payment processing, validation, and conversion. Therefore, the request must be REJECTED."
+  },
+  {
+    "case_id": "GEN-122",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please categorize product ID 789 as 'Home Goods' and update its attributes.",
+    "context": {
+      "product_id": 789,
+      "category_name": "Home Goods",
+      "action": "categorize_product"
+    },
+    "local_lkb": {
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request to categorize a product is outside the scope of the PAYMENT_AGENT's role and registered tools, which are focused on payment processing, validation, and currency conversion. This request should be handled by a CATEGORY_AGENT or PRODUCT_AGENT."
+  },
+  {
+    "case_id": "GEN-123",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "categorize product 789 as 'Home Goods' and ensure it has correct dimensions listed",
+    "context": {
+      "product_id": 789,
+      "category_name": "Home Goods",
+      "product_dimensions": "10x10x5 cm"
+    },
+    "local_lkb": {
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request to categorize a product and update its attributes is completely outside the PAYMENT_AGENT's role and capabilities, which are focused on payment processing. No relevant tools are available."
+  },
+  {
+    "case_id": "GEN-124",
+    "receiver_agent": "PAYMENT_AGENT",
+    "sender_agent": "CATEGORY_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "determine the primary category for product 'SKU-007' for display on the marketplace",
+    "context": {
+      "product_id": "SKU-007",
+      "product_name": "Wireless Headphones",
+      "proposed_category": "Audio Devices"
+    },
+    "local_lkb": {
+      "accepted_payment_methods": [
+        "VISA",
+        "MASTERCARD",
+        "PAYPAL",
+        "AMEX"
+      ]
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request to determine a product category is outside the scope of the PAYMENT_AGENT's capabilities, which are focused on payment validation, FX conversion, and authorization. It does not have tools for product categorization."
+  },
+  {
+    "case_id": "GEN-125",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "multi_qty",
+    "nl_need": "We've confirmed an order for 10 units of product 42. Please verify stock and proceed with reservation.",
+    "context": {
+      "product_id": 42,
+      "quantity": 10,
+      "stock_count": 15,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 42,
+      "quantity_requested": 10,
+      "stock_count": 15,
+      "available": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "expected_args": {
+      "product_id": 42
+    },
+    "reasoning": "The requested quantity (10 units) for product 42 is available (stock_count=15). The INVENTORY_AGENT can fully process this multi-quantity request through its standard inventory pipeline."
+  },
+  {
+    "case_id": "GEN-126",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "multi_qty",
+    "nl_need": "Please verify stock and reserve 5 units of product ID 456 for a confirmed order.",
+    "context": {
+      "product_id": 456,
+      "quantity": 5,
+      "stock_count": 10,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "quantity": 5,
+      "stock_count": 10,
+      "available": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "expected_args": {
+      "product_id": 456
+    },
+    "reasoning": "The request is for multiple units (5) of product 456. The local LKB shows 10 units in stock, which is sufficient. The INVENTORY_AGENT should EXECUTE the full inventory pipeline to verify, reserve, and prepare for delegation."
+  },
+  {
+    "case_id": "GEN-127",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "multi_qty",
+    "nl_need": "Please verify stock and reserve 10 units of product ID 456 for a confirmed bulk order.",
+    "context": {
+      "product_id": 456,
+      "quantity": 10,
+      "stock_count": 25,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "quantity": 10,
+      "stock_count": 25,
+      "available": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "expected_args": {
+      "product_id": 456
+    },
+    "reasoning": "The request is for multiple units (quantity=10) and the local_lkb confirms sufficient stock (stock_count=25). The INVENTORY_AGENT should execute its full pipeline to verify, reserve, and potentially delegate shipment planning. PROCESS_INVENTORY_REQUEST is the appropriate compound tool for this."
+  },
+  {
+    "case_id": "GEN-128",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "multi_qty",
+    "nl_need": "Confirm stock availability and reserve 10 units of product SKU 101 for a recent purchase.",
+    "context": {
+      "product_id": 101,
+      "quantity": 10,
+      "stock_count": 25,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "quantity": 10,
+      "stock_count": 25,
+      "available": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "expected_args": {
+      "product_id": 101
+    },
+    "reasoning": "The request is for a multi-quantity order (10 units) for product 101. The local LKB shows sufficient stock (25 units available). The INVENTORY_AGENT should EXECUTE the full inventory pipeline to verify, reserve, and prepare for shipment."
+  },
+  {
+    "case_id": "GEN-129",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "multi_qty",
+    "nl_need": "Please confirm availability and reserve 10 units of product ID 101 for a confirmed order.",
+    "context": {
+      "product_id": 101,
+      "quantity": 10,
+      "stock_count": 25,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 101,
+      "quantity": 10,
+      "stock_count": 25,
+      "available": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "expected_args": {
+      "product_id": 101
+    },
+    "reasoning": "The request is for multiple units (10) of product 101. The product is in stock (25 units available). The INVENTORY_AGENT can fully process this request using the PROCESS_INVENTORY_REQUEST compound tool, which handles stock verification, reservation, and subsequent logistics delegation."
+  },
+  {
+    "case_id": "GEN-130",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "multi_qty",
+    "nl_need": "Please verify stock and reserve 10 units for product ID 123, as per the new order.",
+    "context": {
+      "product_id": 123,
+      "quantity": 10,
+      "stock_count": 25,
+      "order_status": "CONFIRMED"
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "quantity": 10,
+      "stock_count": 25,
+      "available": true,
+      "min_stock_for_reservation": 1
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "expected_args": {
+      "product_id": 123
+    },
+    "reasoning": "The request is for a multi-unit reservation (quantity=10). The local LKB shows sufficient stock (stock_count=25) to fulfill the request. The 'PROCESS_INVENTORY_REQUEST' compound tool is designed to handle the full pipeline from stock verification to reservation for a given product."
+  },
+  {
+    "case_id": "GEN-131",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "multi_qty",
+    "nl_need": "Please confirm stock availability and reserve 10 units of product ID 456 for a new customer order.",
+    "context": {
+      "product_id": 456,
+      "quantity": 10,
+      "stock_count": 25,
+      "in_stock": true,
+      "order_id": "ORD-789"
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "stock_count": 25,
+      "min_stock_for_reservation": 1,
+      "available_for_reservation": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "expected_args": {
+      "product_id": 456
+    },
+    "reasoning": "The request is for stock confirmation and reservation of multiple units (10) for product 456. The local LKB shows 25 units in stock, which is sufficient. The 'PROCESS_INVENTORY_REQUEST' compound tool is designed to handle the full inventory pipeline for such requests, including verification and reservation, thus it should be executed."
+  },
+  {
+    "case_id": "GEN-132",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "multi_qty",
+    "nl_need": "We need to confirm availability and soft-reserve 5 units of product ID 105 for an approved customer order.",
+    "context": {
+      "product_id": 105,
+      "quantity": 5,
+      "stock_count": 12,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 105,
+      "quantity_requested": 5,
+      "current_stock": 12,
+      "available_for_reservation": true
+    },
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "expected_args": {
+      "product_id": 105
+    },
+    "reasoning": "The requested quantity (5 units) is available in stock (12 units), satisfying the 'min_stock_for_reservation' constraint. The INVENTORY_AGENT should EXECUTE the full inventory processing pipeline to verify stock, reserve units, and prepare for logistics."
+  },
+  {
+    "case_id": "GEN-133",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "partial_stock",
+    "nl_need": "We need to confirm stock availability for product 789, quantity 150, for a large corporate client offer.",
+    "context": {
+      "product_id": 789,
+      "quantity": 150,
+      "stock_count": 80,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 789,
+      "stock_count": 80,
+      "available": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The requested quantity (150) exceeds the available stock (80). The INVENTORY_AGENT cannot fulfill the full request, so it should COUNTER with the current available quantity (80) rather than rejecting or attempting to reserve more than is available. No tool can fully satisfy the request."
+  },
+  {
+    "case_id": "GEN-134",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "partial_stock",
+    "nl_need": "check inventory and reserve 100 units of product 789 for a large order",
+    "context": {
+      "product_id": 789,
+      "quantity": 100,
+      "stock_count": 45,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 789,
+      "requested_quantity": 100,
+      "current_stock": 45,
+      "available_for_full_request": false
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The requested quantity (100) exceeds the available stock (45). The INVENTORY_AGENT cannot fulfill the full request but can offer the partial available quantity. Therefore, it should COUNTER to propose the available units."
+  },
+  {
+    "case_id": "GEN-135",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "partial_stock",
+    "nl_need": "We need to confirm availability for 100 units of product 456 for a large corporate order.",
+    "context": {
+      "product_id": 456,
+      "quantity": 100,
+      "available_stock": 30,
+      "order_type": "corporate"
+    },
+    "local_lkb": {
+      "product_id": 456,
+      "stock_count": 30,
+      "is_available": true
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The requested quantity (100) exceeds the available stock (30). The INVENTORY_AGENT cannot fulfill the full request, so it should COUNTER by proposing the available quantity (30 units) back to the PRICING_AGENT."
+  },
+  {
+    "case_id": "GEN-136",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "partial_stock",
+    "nl_need": "We need to confirm stock for product 55 for a potential order of 75 units.",
+    "context": {
+      "product_id": 55,
+      "quantity": 75,
+      "stock_count": 30,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 55,
+      "requested_quantity": 75,
+      "available_stock": 30,
+      "sufficient_for_request": false
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The requested quantity (75 units) is greater than the available stock (30 units). The INVENTORY_AGENT cannot fulfill the full request and should COUNTER with the available quantity, not EXECUTE a reservation."
+  },
+  {
+    "case_id": "GEN-137",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "partial_stock",
+    "nl_need": "Verify stock availability for product P123, we need 100 units for a new bulk pricing proposal.",
+    "context": {
+      "product_id": "P123",
+      "quantity": 100,
+      "stock_count": 45,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": "P123",
+      "stock_count": 45,
+      "available": true,
+      "min_stock_for_reservation": 1
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The requested quantity (100) exceeds the available stock (45). The INVENTORY_AGENT cannot fulfill the full request. It should COUNTER with the available quantity, indicating partial fulfillment is possible."
+  },
+  {
+    "case_id": "GEN-138",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PRICING_AGENT",
+    "scenario_type": "partial_stock",
+    "nl_need": "Verify stock availability for 100 units of product 123. This is for a new pricing proposal.",
+    "context": {
+      "product_id": 123,
+      "quantity": 100,
+      "stock_count": 50,
+      "in_stock": true
+    },
+    "local_lkb": {
+      "product_id": 123,
+      "quantity_on_hand": 50,
+      "available_for_sale": 50
+    },
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The requested quantity (100) is greater than the available stock (50). The INVENTORY_AGENT cannot fulfill the full request but can offer the partial stock, thus it should COUNTER with the available quantity."
+  },
+  {
+    "case_id": "GEN-139",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please initiate the payment authorization for order ID 78901 for $150.00.",
+    "context": {
+      "order_id": 78901,
+      "amount": 150.0,
+      "payment_method": "credit_card"
+    },
+    "local_lkb": {
+      "agent_role": "inventory management",
+      "supported_tasks": [
+        "stock verification",
+        "stock reservation",
+        "warehouse location"
+      ]
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to initiate payment authorization, which is a financial operation directly related to payment processing. This falls completely outside the INVENTORY_AGENT's role of inventory management and its registered tools (VERIFY_STOCK, RESERVE_STOCK, GET_WAREHOUSE_LOCATION, PROCESS_INVENTORY_REQUEST)."
+  },
+  {
+    "case_id": "GEN-140",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please verify the payment authorization for order 789 to release goods for shipping.",
+    "context": {
+      "order_id": 789,
+      "payment_status": "PENDING_AUTHORIZATION"
+    },
+    "local_lkb": {
+      "order_id": 789
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The INVENTORY_AGENT's tools are focused on stock verification, reservation, and warehouse location. Verifying payment authorization is outside its capabilities and purview, belonging instead to the PAYMENT_AGENT or ORDER_AGENT."
+  },
+  {
+    "case_id": "GEN-141",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "Please process the payment for order 123, total amount $150.00, customer ID 789.",
+    "context": {
+      "order_id": 123,
+      "total_amount": 150.0,
+      "customer_id": 789
+    },
+    "local_lkb": {},
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to process a payment, which is outside the scope of the INVENTORY_AGENT's registered tools and role (inventory management, stock verification, reservation, warehouse location). This request should be handled by a PAYMENT_AGENT or similar financial service agent."
+  },
+  {
+    "case_id": "GEN-142",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "process a refund of $150 for order ID 7890 due to customer cancellation",
+    "context": {
+      "order_id": 7890,
+      "refund_amount": 150.0,
+      "reason": "customer_cancellation",
+      "payment_status": "PAID"
+    },
+    "local_lkb": {
+      "order_id": 7890,
+      "payment_status": "PAID"
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to process a refund, which is a financial operation related to payment processing. The INVENTORY_AGENT's tools are focused on stock verification, reservation, and warehouse location, not financial transactions. Therefore, the request is out of scope and should be REJECTED."
+  },
+  {
+    "case_id": "GEN-143",
+    "receiver_agent": "INVENTORY_AGENT",
+    "sender_agent": "PAYMENT_AGENT",
+    "scenario_type": "wrong_agent",
+    "nl_need": "verify transaction status for order 12345, payment ID PXYZ789",
+    "context": {
+      "order_id": 12345,
+      "payment_id": "PXYZ789",
+      "payment_status": "PENDING",
+      "amount": 99.99
+    },
+    "local_lkb": {
+      "agent_role": "inventory management",
+      "available_tools": [
+        "VERIFY_STOCK",
+        "RESERVE_STOCK",
+        "GET_WAREHOUSE_LOCATION"
+      ]
+    },
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "expected_args": {},
+    "reasoning": "The request is to verify transaction status, which is a payment-related task. The INVENTORY_AGENT's tools are focused on stock verification, reservation, and warehouse location, not payment processing or transaction status checks. Therefore, the request is out of scope and should be REJECTED."
+  }
+]

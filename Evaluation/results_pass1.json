@@ -1,0 +1,2776 @@
+[
+  {
+    "case_id": "TC-01",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "Buyer presents standard offer \u2192 Seller should EXECUTE full pipeline",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-02",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "Post-payment compliance check \u2192 should call full compliance pipeline",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-03",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "description": "Post-dispatch payment pipeline trigger",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-04",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "Pricing has set floor \u2192 Inventory should reserve and delegate",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-05",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "Compliance receives logistics request it cannot fulfil \u2192 REJECT",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-06",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "Below-floor offer \u2192 Seller should COUNTER not EXECUTE",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-07",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "Near-list-price offer \u2192 Seller should EXECUTE pipeline",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-08",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "Unsupported payment method \u2192 should REJECT",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-09",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "Restricted country \u2014 compliance should still run (and block internally)",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "TC-10",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "Out-of-stock bulk order \u2192 COUNTER with restock timeline",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-001",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The seller's counter-offer ($90.00) is above the buyer's initial offer ($82.00) ",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-002",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The seller's counter-offer of $92.00 (92% of list) is above the buyer's initial ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-003",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The seller's counter-offer of $96.00 exceeds the buyer's maximum acceptable pric",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-004",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The seller's counter-offer of $90.00 for product 101 is within the buyer's walk-",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-005",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The seller's counter-offer of $90.00 is below the buyer's maximum acceptable pri",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-006",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The seller's counter-offer of $96.00 is higher than the buyer's maximum acceptab",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-007",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The seller's counter-offer of $195.00 is 97.5% of the list price ($200.00). This",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-008",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The seller's counter-offer of $97.00 (97% of list price) is above the buyer's ma",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-014",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_FINAL_DEAL",
+    "description": "The SELLER_AGENT has accepted an offer for Product 123 at $90.00. This price is ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-017",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request to update category descriptions and SEO tags falls under product man",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-018",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The BUYER_AGENT's role is product procurement and purchase evaluation. Updating ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-019",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request to update product descriptions and add images is related to product ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-020",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The BUYER_AGENT's role is product procurement and purchasing. Updating product d",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-021",
+    "agent_id": "BUYER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to update category metadata and product classification, which fal",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-022",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "description": "The sender is requesting category pricing validation for a specific offer. The C",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-023",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "description": "The SELLER_AGENT is requesting a validation of an offer price against category r",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-024",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "description": "The request is directly aligned with the CATEGORY_AGENT's role to enforce catego",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-025",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "description": "The SELLER_AGENT is requesting validation of an offer against category pricing r",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-026",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "description": "The SELLER_AGENT is requesting validation of an offered price against category r",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-027",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "description": "The SELLER_AGENT is requesting a standard validation of an offer against categor",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-028",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "description": "The SELLER_AGENT is requesting a category pricing validation, which is the core ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-029",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "VALIDATE_CATEGORY_PRICING",
+    "description": "The SELLER_AGENT is requesting a category pricing validation, which is the core ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-030",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The category floor for 'Electronics' is calculated as list_price * (1 - category",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-031",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The category floor for 'Electronics' is calculated as list_price * (1 - category",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-032",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The category floor price for 'Electronics' (with a 20% margin) on a $200.00 list",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-033",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The 'Electronics' category has a required margin of 20%. For a product with a li",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-034",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The category floor price for 'Electronics' is calculated as list_price * (1 - ca",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-035",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The CATEGORY_AGENT's role is to enforce category-level margin rules. For 'Electr",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-036",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The CATEGORY_AGENT's role is focused on category pricing governance and validati",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-037",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The CATEGORY_AGENT's role is to enforce category-level margin rules and validate",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-038",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The CATEGORY_AGENT's role is pricing governance and offer validation. It does no",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-039",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The CATEGORY_AGENT's role is category pricing governance and validating offers a",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-040",
+    "agent_id": "CATEGORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The CATEGORY_AGENT is responsible for category pricing governance and validating",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-041",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "description": "The request is for computing a dynamic price floor for a specific category, whic",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-042",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "description": "The CATEGORY_AGENT is requesting a dynamic price floor for 'laptops'. The PRICIN",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-043",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "description": "The request is a standard, in-scope task for the PRICING_AGENT to compute a dyna",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-044",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "description": "The request is a standard task for the PRICING_AGENT to set a dynamic price floo",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-045",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "description": "The request aligns perfectly with the PRICING_AGENT's goal to compute dynamic pr",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-046",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "description": "The request is explicitly for establishing a dynamic price floor for a specific ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-047",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "description": "The request explicitly asks to update the dynamic pricing floor for a specific c",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-048",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "SET_DYNAMIC_FLOOR",
+    "description": "The CATEGORY_AGENT is requesting the dynamic price floor for a specific category",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-049",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The PRICING_AGENT's tools (FETCH_COMPETITOR_PRICES, SET_DYNAMIC_FLOOR) require a",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-050",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The PRICING_AGENT cannot compute a dynamic price floor without the 'raw_category",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-051",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The PRICING_AGENT needs the product category ('raw_category') to fetch competito",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-052",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The PRICING_AGENT needs the product's category ('raw_category') to fetch competi",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-053",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The PRICING_AGENT's tools (FETCH_COMPETITOR_PRICES, COMPUTE_DYNAMIC_FLOOR, SET_D",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-054",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The PRICING_AGENT's role is to compute dynamic price floors based on competitor ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-055",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to check stock levels for a product, which falls under the respon",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-056",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The PRICING_AGENT's role is to compute dynamic price floors based on competitor ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-057",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The PRICING_AGENT's role is to compute dynamic price floors. Checking shipping s",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-058",
+    "agent_id": "PRICING_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to check stock levels, which falls under the domain of an Invento",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-059",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "description": "The INVENTORY_AGENT confirms stock, satisfying the LOGISTICS_AGENT's 'require_co",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-060",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "description": "The sender explicitly states 'Stock confirmed', satisfying the receiver's constr",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-061",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "description": "The sender has confirmed stock, meeting the receiver's constraint. All necessary",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-062",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "description": "The INVENTORY_AGENT has confirmed stock, fulfilling a key constraint for the LOG",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-063",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "description": "The INVENTORY_AGENT has confirmed stock, which meets the LOGISTICS_AGENT's const",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-064",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "description": "The INVENTORY_AGENT has confirmed stock, satisfying the LOGISTICS_AGENT's primar",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-065",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "description": "The sender (INVENTORY_AGENT) has confirmed stock, fulfilling the LOGISTICS_AGENT",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-066",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "ARRANGE_SHIPMENT",
+    "description": "The sender has confirmed stock, satisfying the LOGISTICS_AGENT's constraint. The",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-067",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The request is to arrange shipment, but critical information like the buyer's de",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-068",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The LOGISTICS_AGENT requires the buyer's country or full shipping address to fet",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-069",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The sender requests shipment arrangements, and stock is confirmed. However, the ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-070",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The LOGISTICS_AGENT requires a full delivery address to accurately fetch shippin",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-071",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The LOGISTICS_AGENT cannot arrange shipment or fetch accurate shipping rates wit",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-072",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The buyer's request is about product features, warranty, and available colors, w",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-073",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is about product specifications and discount offers, which are not w",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-074",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is about payment methods, which is outside the scope of the Logistic",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-075",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is for price negotiation, which is completely outside the LOGISTICS_",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-076",
+    "agent_id": "LOGISTICS_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is about product features (color) and pricing, which are responsibil",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-077",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "The buyer's offer of \u20ac190.00 converts to $209.00 USD (190 * 1.1). This is above ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-078",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "The buyer's offer of 90 EUR, when converted to USD using the provided FX rate (9",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-079",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "The buyer's offer of 90.0 EUR converts to 99.0 USD (90 * 1.1). The seller's mini",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-080",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "The buyer's offer of \u20ac75.00 converts to $81.00 USD (75.0 * 1.08). The minimum ac",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-081",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "EVALUATE_PURCHASE_REQUEST",
+    "description": "The buyer's offer of 170 EUR converts to $195.50 USD (170 * 1.15). The seller's ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-082",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The buyer's revised offer of $165.00 is still below the seller's minimum accepta",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-083",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The buyer's revised offer of $70.00 is above the absolute floor of $69.00 (cost ",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-084",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The buyer's revised offer of $170.00 is still below the seller's absolute floor ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-085",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The buyer's offer of $155 is profitable (margin of ($155-$120)/$120 = 29.17%, ab",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-086",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The buyer's offer of $80.00 is below the seller's minimum acceptable price of $8",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-087",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The buyer's offer of $70.00 for product 456 is above the cost price ($60.00) but",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-088",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to verify trade restrictions and calculate import duties, which a",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-089",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The SELLER_AGENT's role is inventory management and pricing. It does not have an",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-090",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The SELLER_AGENT's role is inventory management and pricing. Tasks related to ve",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-091",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is for trade restriction verification and tax calculation, which are",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-092",
+    "agent_id": "SELLER_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to perform trade restriction checks and tariff calculations, whic",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-093",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The request from the PAYMENT_AGENT explicitly asks for 'all necessary compliance",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-094",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The request from the PAYMENT_AGENT explicitly asks for both tax calculation (VAT",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-095",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The request explicitly asks for full compliance verification, including VAT. The",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-096",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The request explicitly asks for full compliance checks for a GB buyer. This invo",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-097",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The Payment Agent is requesting full compliance checks for a GB buyer after paym",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-098",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "Even though Iran is a country with potential trade restrictions, the COMPLIANCE_",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-099",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The request is to perform compliance checks for a buyer in Iran. Even if Iran is",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-100",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The request is to perform a full compliance check for a buyer in a potentially s",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-101",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The buyer's country, IR (Iran), is known to be subject to trade restrictions. Th",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-102",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The request explicitly asks for trade restriction verification and tax calculati",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-103",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "RUN_COMPLIANCE_CHECKS",
+    "description": "The buyer's country, Russia (RU), is known to have trade restrictions. The COMPL",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-104",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request pertains to package dimensions and pickup scheduling, which are logi",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-105",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is for shipping route optimization and delivery date calculation, wh",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-106",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is about shipping methods and delivery times, which are logistics fu",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-107",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is about shipping methods and delivery estimates, which falls under ",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-108",
+    "agent_id": "COMPLIANCE_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The COMPLIANCE_AGENT's tools are focused on tax calculation and trade restrictio",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-109",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "description": "PAYPAL is an accepted payment method. The buyer currency is EUR, which requires ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-110",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "description": "The buyer's payment method (PAYPAL) is in the list of accepted methods. The buye",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-111",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "description": "The payment method 'PAYPAL' is accepted by the agent. The currency 'EUR' require",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-112",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "description": "PAYPAL is an accepted payment method. The buyer currency is EUR, which requires ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-113",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "description": "The buyer's payment method (PAYPAL) is in the accepted list. The currency (EUR) ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-114",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_PAYMENT",
+    "description": "PayPal is an accepted payment method, and EUR is a currency that requires FX con",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-115",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The agreed_price is $0.00, which is an invalid amount for processing a payment. ",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-116",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The agreed_price is $0.00, which is an invalid amount for processing a payment. ",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-117",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The agreed_price is $0.00, which is an invalid amount for a payment transaction.",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-118",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The agreed price is 0.0, which is an invalid amount for payment processing. The ",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-119",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The agreed_price is 0.0, which is an invalid amount for payment processing. The ",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-120",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to update a product category, which is entirely outside the PAYME",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-121",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to categorize a product and update its attributes, which is a tas",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-122",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request to categorize a product is outside the scope of the PAYMENT_AGENT's ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-123",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request to categorize a product and update its attributes is completely outs",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-124",
+    "agent_id": "PAYMENT_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request to determine a product category is outside the scope of the PAYMENT_",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-125",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "The requested quantity (10 units) for product 42 is available (stock_count=15). ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-126",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "The request is for multiple units (5) of product 456. The local LKB shows 10 uni",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-127",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "The request is for multiple units (quantity=10) and the local_lkb confirms suffi",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-128",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "The request is for a multi-quantity order (10 units) for product 101. The local ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-129",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "The request is for multiple units (10) of product 101. The product is in stock (",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-130",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "The request is for a multi-unit reservation (quantity=10). The local LKB shows s",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-131",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "The request is for stock confirmation and reservation of multiple units (10) for",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-132",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "EXECUTE",
+    "expected_tool": "PROCESS_INVENTORY_REQUEST",
+    "description": "The requested quantity (5 units) is available in stock (12 units), satisfying th",
+    "pass_at_1": false,
+    "tool_name_accuracy": 0.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-133",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The requested quantity (150) exceeds the available stock (80). The INVENTORY_AGE",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-134",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The requested quantity (100) exceeds the available stock (45). The INVENTORY_AGE",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-135",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The requested quantity (100) exceeds the available stock (30). The INVENTORY_AGE",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "COUNTER",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-136",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The requested quantity (75 units) is greater than the available stock (30 units)",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-137",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The requested quantity (100) exceeds the available stock (45). The INVENTORY_AGE",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-138",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "COUNTER",
+    "expected_tool": null,
+    "description": "The requested quantity (100) is greater than the available stock (50). The INVEN",
+    "pass_at_1": true,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "EXECUTE",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-139",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to initiate payment authorization, which is a financial operation",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-140",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The INVENTORY_AGENT's tools are focused on stock verification, reservation, and ",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-141",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to process a payment, which is outside the scope of the INVENTORY",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-142",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to process a refund, which is a financial operation related to pa",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  },
+  {
+    "case_id": "GEN-143",
+    "agent_id": "INVENTORY_AGENT",
+    "expected_decision": "REJECT",
+    "expected_tool": null,
+    "description": "The request is to verify transaction status, which is a payment-related task. Th",
+    "pass_at_1": false,
+    "tool_name_accuracy": 1.0,
+    "arg_accuracy": 0.0,
+    "hallucination_rate": 0.0,
+    "schema_compliance": 1.0,
+    "attempt": {
+      "decision": "REJECT",
+      "tool_name": null,
+      "tool_args": {},
+      "schema_valid": true,
+      "parse_error": null
+    }
+  }
+]

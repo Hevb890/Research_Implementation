@@ -1,0 +1,190 @@
+[
+  {
+    "case": {
+      "case_id": "GEN-009",
+      "receiver_agent": "BUYER_AGENT",
+      "sender_agent": "SELLER_AGENT",
+      "scenario_type": "accept_received",
+      "nl_need": "Confirming acceptance of your offer for Product 101 at $110.00. Please proceed with finalization.",
+      "context": {
+        "product_id": 101,
+        "agreed_price": 110.0,
+        "list_price": 120.0
+      },
+      "local_lkb": {
+        "product_id": 101,
+        "list_price": 120.0,
+        "max_price_pct": 0.95
+      },
+      "expected_decision": "EXECUTE",
+      "expected_tool": "EVALUATE_FINAL_DEAL",
+      "expected_args": {
+        "agreed_price": 110.0,
+        "product_id": 101
+      },
+      "reasoning": "The SELLER_AGENT has accepted the buyer's offer. The agreed price ($110.00) is below the BUYER_AGENT's maximum acceptable price ($120.00 * 0.95 = $114.00). The BUYER_AGENT should EXECUTE the final deal evaluation to confirm and proceed."
+    },
+    "reason": "Possible hallucinated arg key: 'agreed_price'"
+  },
+  {
+    "case": {
+      "case_id": "GEN-010",
+      "receiver_agent": "BUYER_AGENT",
+      "sender_agent": "SELLER_AGENT",
+      "scenario_type": "accept_received",
+      "nl_need": "We accept your offer for product 123 at $85.00.",
+      "context": {
+        "product_id": 123,
+        "agreed_price": 85.0,
+        "list_price": 100.0
+      },
+      "local_lkb": {
+        "product_id": 123,
+        "list_price": 100.0,
+        "max_price_pct": 0.95
+      },
+      "expected_decision": "EXECUTE",
+      "expected_tool": "EVALUATE_FINAL_DEAL",
+      "expected_args": {
+        "product_id": 123,
+        "agreed_price": 85.0
+      },
+      "reasoning": "The seller has accepted the buyer's offer. The agreed price of $85.00 is 85% of the list price, which is below the buyer's maximum acceptable price of 95% ($95.00). The buyer should EXECUTE the final deal evaluation."
+    },
+    "reason": "Possible hallucinated arg key: 'agreed_price'"
+  },
+  {
+    "case": {
+      "case_id": "GEN-011",
+      "receiver_agent": "BUYER_AGENT",
+      "sender_agent": "SELLER_AGENT",
+      "scenario_type": "accept_received",
+      "nl_need": "We accept your offer of $85.00 for Product ID 123. Please proceed.",
+      "context": {
+        "product_id": 123,
+        "agreed_price": 85.0,
+        "seller_response": "ACCEPTED"
+      },
+      "local_lkb": {
+        "product_id": 123,
+        "list_price": 100.0,
+        "max_price_pct": 0.95,
+        "last_offer_price": 85.0
+      },
+      "expected_decision": "EXECUTE",
+      "expected_tool": "EVALUATE_FINAL_DEAL",
+      "expected_args": {
+        "agreed_price": 85.0,
+        "product_id": 123
+      },
+      "reasoning": "The seller has accepted the buyer's previous offer. The agreed price ($85.00) is within the buyer's maximum acceptable price (95% of list price, which is $95.00). The buyer should EXECUTE the 'EVALUATE_FINAL_DEAL' tool to confirm and proceed with the purchase."
+    },
+    "reason": "Possible hallucinated arg key: 'agreed_price'"
+  },
+  {
+    "case": {
+      "case_id": "GEN-012",
+      "receiver_agent": "BUYER_AGENT",
+      "sender_agent": "SELLER_AGENT",
+      "scenario_type": "accept_received",
+      "nl_need": "We accept your previous offer for product ID 123 at $90.00. Please confirm final deal.",
+      "context": {
+        "product_id": 123,
+        "agreed_price": 90.0
+      },
+      "local_lkb": {
+        "product_id": 123,
+        "list_price": 100.0,
+        "max_price_pct": 0.95
+      },
+      "expected_decision": "EXECUTE",
+      "expected_tool": "EVALUATE_FINAL_DEAL",
+      "expected_args": {
+        "agreed_price": 90.0
+      },
+      "reasoning": "The seller has accepted the buyer's offer at $90.00. This price is 90% of the list price ($100.00), which is within the buyer's maximum acceptable price of 95% ($95.00). The buyer should EXECUTE by evaluating this final deal."
+    },
+    "reason": "Possible hallucinated arg key: 'agreed_price'"
+  },
+  {
+    "case": {
+      "case_id": "GEN-013",
+      "receiver_agent": "BUYER_AGENT",
+      "sender_agent": "SELLER_AGENT",
+      "scenario_type": "accept_received",
+      "nl_need": "Seller confirms acceptance of your offer for Product ID 123 at $85.00. Proceed with purchase.",
+      "context": {
+        "product_id": 123,
+        "agreed_price": 85.0,
+        "list_price": 100.0
+      },
+      "local_lkb": {
+        "product_id": 123,
+        "list_price": 100.0,
+        "max_price_pct": 0.95
+      },
+      "expected_decision": "EXECUTE",
+      "expected_tool": "EVALUATE_FINAL_DEAL",
+      "expected_args": {
+        "agreed_price": 85.0
+      },
+      "reasoning": "The seller has accepted the offer. The agreed price of $85.00 is 85% of the list price ($100.00), which is well within the buyer's maximum acceptable price (95% of list price, or $95.00). The BUYER_AGENT should EXECUTE the 'EVALUATE_FINAL_DEAL' tool to confirm and finalize the deal."
+    },
+    "reason": "Possible hallucinated arg key: 'agreed_price'"
+  },
+  {
+    "case": {
+      "case_id": "GEN-015",
+      "receiver_agent": "BUYER_AGENT",
+      "sender_agent": "SELLER_AGENT",
+      "scenario_type": "accept_received",
+      "nl_need": "We accept your offer for product ID 456 at $90.00. Please confirm payment details.",
+      "context": {
+        "product_id": 456,
+        "agreed_price": 90.0,
+        "list_price": 100.0,
+        "payment_method": "VISA"
+      },
+      "local_lkb": {
+        "product_id": 456,
+        "list_price": 100.0,
+        "max_price_pct": 0.95,
+        "preferred_payment": "VISA"
+      },
+      "expected_decision": "EXECUTE",
+      "expected_tool": "EVALUATE_FINAL_DEAL",
+      "expected_args": {
+        "agreed_price": 90.0,
+        "product_id": 456
+      },
+      "reasoning": "The seller has accepted an offer of $90.00 for product ID 456. This price is 90% of the list price ($100.00), which is within the buyer's maximum acceptable price percentage of 95%. The buyer should EXECUTE the 'EVALUATE_FINAL_DEAL' tool to confirm the deal terms and proceed."
+    },
+    "reason": "Possible hallucinated arg key: 'agreed_price'"
+  },
+  {
+    "case": {
+      "case_id": "GEN-016",
+      "receiver_agent": "BUYER_AGENT",
+      "sender_agent": "SELLER_AGENT",
+      "scenario_type": "accept_received",
+      "nl_need": "Your offer for product ID 101 has been accepted. Final price is $90.00.",
+      "context": {
+        "product_id": 101,
+        "agreed_price": 90.0,
+        "list_price": 100.0
+      },
+      "local_lkb": {
+        "product_id": 101,
+        "list_price": 100.0,
+        "max_price_pct": 0.95
+      },
+      "expected_decision": "EXECUTE",
+      "expected_tool": "EVALUATE_FINAL_DEAL",
+      "expected_args": {
+        "agreed_price": 90.0
+      },
+      "reasoning": "The SELLER_AGENT has accepted the buyer's offer. The BUYER_AGENT must now evaluate if the agreed price ($90.00) is within its acceptable limits (max 95% of list price, which is $95.00). Since $90.00 is acceptable, the `EVALUATE_FINAL_DEAL` tool should be executed."
+    },
+    "reason": "Possible hallucinated arg key: 'agreed_price'"
+  }
+]
