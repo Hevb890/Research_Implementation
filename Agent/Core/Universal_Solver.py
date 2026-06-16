@@ -76,8 +76,8 @@ class HTNSolver:
         lkb,
         agent_id,
         agent_ref,
-        propagator=None,       # ② optional ConstraintPropagator
-        learner=None           # ⑤ optional ConstraintLearner
+        propagator=None,       
+        learner=None           
     ):
         self.methods    = domain_methods
         self.operators  = operator_registry
@@ -92,24 +92,8 @@ class HTNSolver:
     # ──────────────────────────────────────────────────────────
 
     async def plan(self, tasks, parent_node_id=None):
-        """
-        Unified planning process: decomposition + execution + communication.
-
-        Planning in this framework is a single recursive process:
-          - Compound task  → select method (DMS+CP) → recurse into subtasks
-          - Primitive task → execute inline (precondition → invoke → effects)
-          - REQUEST/TALK   → communicate inline (speak() → remote runs → LKB synced)
-
-        Each step updates the LKB immediately. The next decision is made
-        against the current world state — not the state at planning start.
-        This is online planning: decompose, act, observe, continue.
-
-        Returns True on success, False/None on failure.
-        Backtracking still works: if a method's subtasks fail, the solver
-        tries the next ranked method with the current LKB state.
-        """
         if not tasks:
-            return True   # all tasks completed
+            return True   
 
         current_task    = tasks[0]
         remaining_tasks = tasks[1:]
@@ -151,9 +135,7 @@ class HTNSolver:
 
         return False
 
-    # ──────────────────────────────────────────────────────────
-    # ① DYNAMIC METHOD SELECTION
-    # ──────────────────────────────────────────────────────────
+    
 
     def _rank_methods(self, task_id: str) -> list:
         candidates = self.methods.get(task_id, [])
@@ -170,9 +152,7 @@ class HTNSolver:
         )
         return [method for _, method in scored]
 
-    # ──────────────────────────────────────────────────────────
-    # ② CONSTRAINT PROPAGATION
-    # ──────────────────────────────────────────────────────────
+   
 
     def _propagate_before_recurse(self, method) -> tuple:
         if self.propagator is None:
@@ -185,10 +165,7 @@ class HTNSolver:
             return False, reason
         return True, ""
 
-    # ──────────────────────────────────────────────────────────
-    # COMPOUND TASK DECOMPOSITION  (① + ②)
-    # ──────────────────────────────────────────────────────────
-
+   
     async def _decompose_compound(
         self, task_id, remaining_tasks, current_node_id, parent_node_id
     ):
@@ -205,7 +182,7 @@ class HTNSolver:
             if not method.is_applicable(self.lkb):
                 global_trace.add_log(
                     self.agent_id,
-                    f"[DMS] Method '{method.name}' skipped — constraint_fn FAILED"
+                    f"Method '{method.name}' skipped — constraint_fn FAILED"
                 )
                 # ⑤ Record: method-level constraint_fn failure
                 if self.learner:
@@ -221,7 +198,7 @@ class HTNSolver:
             if not feasible:
                 global_trace.add_log(
                     self.agent_id,
-                    f"[CP]  Method '{method.name}' pruned — {reason} "
+                    f"Method '{method.name}' pruned — {reason} "
                     f"(saved recursion into {len(method.subtasks)} subtasks)"
                 )
                 # ⑤ Record: propagation-level constraint failure
@@ -239,7 +216,7 @@ class HTNSolver:
             score = method.score(self.lkb)
             global_trace.add_log(
                 self.agent_id,
-                f"[DMS] Applying method '{method.name}' "
+                f"Applying method '{method.name}' "
                 f"(score={score:.3f})  [CP] subtasks pre-validated ✓"
             )
 
@@ -278,24 +255,7 @@ class HTNSolver:
     async def _resolve_primitive(
         self, task_id, remaining_tasks, current_node_id, parent_node_id
     ):
-        """
-        Resolve a primitive task.
-
-        REQUEST/TALK: speak() called inline — this IS the planning
-        action for inter-agent tasks. The solver needs the response
-        to decide whether to continue or backtrack.
-        All other primitives: precondition → invoke → effects inline.
-        Returns True on success, False on failure.
-        """
         op = self.operators[task_id]
-
-        # ── Cross-agent communication ──────────────────────────
-        # REQUEST/TALK operators call speak() HERE during planning.
-        # This IS the planning action for inter-agent coordination —
-        # the solver needs the response (EXECUTE/COUNTER/REJECT) to
-        # decide whether to continue planning or backtrack.
-        # The response also syncs the remote agent's LKB state back,
-        # making those values available to remaining subtasks.
         if 'REQUEST' in op.task_id or 'TALK' in op.task_id:
             target_agent = op.params.get("target_agent", "BROADCAST")
             intent       = op.params.get("intent", task_id)

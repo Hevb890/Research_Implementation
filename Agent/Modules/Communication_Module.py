@@ -124,6 +124,7 @@ class CommunicationModule:
                 contents = prompt,
                 config   = types.GenerateContentConfig(),
             )
+            print(f"Gemini Response - {response.text}")
             return response.text.strip()
         except Exception:
             # NL wrapper is non-critical — fall back to plain text
@@ -201,6 +202,8 @@ class CommunicationModule:
                         max_output_tokens  = 600,
                     ),
                 )
+
+                print(f"Gemini Phase 01 Response - {phase1_response}")
                 raw    = phase1_response.text.strip()
                 parsed = self._extract_json(raw)
                 decision     = parsed.get("decision", "REJECT").upper()
