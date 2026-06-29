@@ -10,4 +10,4 @@ Vector_DB/
 #Ignore These Files
 .env
 label_map.json
-.DS_Strore
+.DS_Store
