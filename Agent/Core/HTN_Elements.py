@@ -61,38 +61,11 @@ class PreconditionViolation(Exception):
         )
 
 class TaskConstraint:
-    """
-    A named feasibility predicate attached to a specific task_id.
- 
-    Parameters
-    ----------
-    name       : str  - human-readable label shown in trace logs
-    predicate  : callable(lkb) -> bool
-                 Pure read of LKB. Must NOT modify state.
-                 Return True  = this task CAN proceed
-                 Return False = this task CANNOT proceed
- 
-    Usage
-    -----
-    Stock check for PICK_ITEM:
-        TaskConstraint(
-            name      = "stock_available",
-            predicate = lambda lkb: lkb.get_param("stock_level") > 0
-        )
- 
-    Payment gateway reachable before CHARGE_BUYER:
-        TaskConstraint(
-            name      = "payment_gateway_online",
-            predicate = lambda lkb: lkb.get_param("gateway_status") == "UP"
-        )
-    """
-
     def __init__(self, name:str, predicate):
         self.name = name
         self.predicate = predicate
 
     def check(self, lkb) -> bool:
-        """Evaluate predicate safely; failure -> False (conservative)"""
         try:
             return bool(self.predicate(lkb))
         except Exception:
@@ -109,10 +82,6 @@ class ConstraintPropagator:
         self._registry = {}
 
     def _register(self, task_id: str, constraints: list):
-        """
-        Attach a list of TaskConstraints to a task_id.
-        Can be called multiple times; constraints accumulate.
-        """
         if task_id not in self._registry:
             self._registry[task_id] = []
         self._registry[task_id].extend(constraints)
@@ -131,7 +100,6 @@ class ConstraintPropagator:
         return True, []   
  
     def get_registered_tasks(self) -> list:
-        """Return list of task_ids that have constraints registered."""
         return list(self._registry.keys())
  
     def __repr__(self):
@@ -140,7 +108,6 @@ class ConstraintPropagator:
 
 
 class Capability:
-    """The bridge between the Planner and the real-world functions."""
     def __init__(self, name, func, target_module):
         self.name = name
         self.func = func
@@ -150,7 +117,6 @@ class Capability:
         return self.func(agent, context, **kwargs)
 
 class Operator:
-    """A primitive task that the planner can execute."""
     def __init__(self, task_id, capability, params=None, preconditions=None, effects=None, tool_schema=None):
         self.task_id = task_id
         self.capability = capability
@@ -209,7 +175,6 @@ class Operator:
         )
 
 class Method:
-    """A compound task that breaks down into subtasks."""
     def __init__(self, name, target_task, subtasks, constraint_fn, sop, score_fn=None, tool_schema=None):
         self.name = name
         self.target_task = target_task
@@ -247,41 +212,6 @@ class Method:
         return f"Method(name={self.name!r}, target={self.target_task!r})"
         
 class ConstraintLearner:
-    """
-    Records constraint failure history and derives new constraints
-    from observed patterns.
- 
-    Parameters
-    ----------
-    lkb              : LocalKnowledgeBase
-                       Failure history is stored here under "acl:" keys.
-    agent_id         : str
-                       Used for trace logging.
-    max_snapshots    : int (default 50)
-                       Cap per (task, constraint) pair to bound memory.
- 
-    Usage
-    -----
-    # Build once, pass to HTNSolver and TriggeringModule
-    learner = ConstraintLearner(lkb, agent_id="BUYER_AGENT")
- 
-    # Recording (called automatically by solver + trigger):
-    learner.record_failure("CHARGE_BUYER", "gateway_online", lkb)
- 
-    # Analysis:
-    patterns = learner.get_failure_patterns("CHARGE_BUYER", "gateway_online")
-    # → {"gateway_status": {"DOWN": 8, "TIMEOUT": 2}}
- 
-    # Prompt for Gemini:
-    prompt = learner.build_gemini_prompt("CHARGE_BUYER", "gateway_online")
- 
-    # Auto-derived constraints ready to inject into propagator:
-    new_constraints = learner.suggest_new_constraints("CHARGE_BUYER")
-    for task_id, tc in new_constraints:
-        propagator.register(task_id, [tc])
-
-    """
-        
     KEY_PREFIX = "acl:failure"
 
     def __init__(self, lkb, agent_id: str, max_snapshots: int = 50):
@@ -290,21 +220,6 @@ class ConstraintLearner:
         self.max_snapshots = max_snapshots
 
     def record_failure(self, task_id: str, constraint_name: str, lkb_at_failure) -> None:
-        """
-        Record a constraint failure with the LKB snapshot that
-        caused it.
- 
-        Snapshots are stored as flat dicts (string keys, primitive
-        values) so they can be serialised and passed to Gemini.
-        The list is capped at max_snapshots to prevent unbounded
-        growth across long-running sessions.
- 
-        Parameters
-        ----------
-        task_id         : str  - which task/operator failed
-        constraint_name : str  - which named constraint fired
-        lkb_at_failure  : LKB - the LKB instance at the moment of failure
-        """
         snapshot = self._snapshot(lkb_at_failure)
         key = self._key(task_id, constraint_name)
 
@@ -317,26 +232,6 @@ class ConstraintLearner:
         self._save(key, history)
 
     def get_failure_patterns(self, task_id: str, constraint_name: str) -> dict:
-        """
-        Analyse recorded snapshots for a specific (task, constraint)
-        pair and return the value-frequency distribution of every
-        LKB variable that appeared in those snapshots.
- 
-        Returns
-        -------
-        dict: { variable_name: { value: count, ... }, ... }
- 
-        Example output:
-            {
-              "gateway_status": {"DOWN": 8, "TIMEOUT": 2},
-              "stock_level":    {0: 7, 1: 3}
-            }
- 
-        A variable with one dominant value across many failures
-        is a strong candidate for a new learned constraint:
-            "gateway_status must not be DOWN before CHARGE_BUYER"
-        """
-
         history = self._load(self._key(task_id, constraint_name))
 
         if not history:
@@ -355,15 +250,6 @@ class ConstraintLearner:
         return patterns
     
     def get_all_failure_counts(self) -> dict:
-        """
-        Return a summary of how many failures have been recorded
-        per (task_id, constraint_name) pair.
- 
-        Returns
-        -------
-        dict: { "TASK_ID::CONSTRAINT": count, ... }
-        """
-
         summary = {}
         try:
             if hasattr(self.lkb, '_params'):
@@ -384,23 +270,6 @@ class ConstraintLearner:
         constraint_name: str,
         max_examples:    int = 5
     ) -> str:
-        """
-        Build a prompt for Gemini that describes the failure history
-        and asks for a tighter constraint suggestion.
- 
-        The caller passes this to CommunicationModule.generate_message()
-        or directly to the Gemini API.
- 
-        Parameters
-        ----------
-        task_id         : str
-        constraint_name : str
-        max_examples    : int  - number of failure snapshots to include
- 
-        Returns
-        -------
-        str  - ready-to-send prompt
-        """
         history  = self._load(self._key(task_id, constraint_name))
         patterns = self.get_failure_patterns(task_id, constraint_name)
  
@@ -438,30 +307,6 @@ class ConstraintLearner:
         min_failures:      int   = 3,
         dominance_threshold: float = 0.7
     ) -> list:
-        """
-        Derive new TaskConstraint objects from failure patterns
-        without requiring Gemini — purely statistical.
- 
-        Algorithm
-        ---------
-        For each (task_id, constraint_name) pair with >= min_failures:
-          For each variable in the failure snapshots:
-            If one value accounts for >= dominance_threshold of
-            all failures, create a TaskConstraint that blocks that
-            (variable, value) combination.
- 
-        Parameters
-        ----------
-        task_id              : str
-        min_failures         : int   - ignore patterns with fewer failures
-        dominance_threshold  : float - 0.7 = one value in 70%+ of failures
- 
-        Returns
-        -------
-        list of (task_id, TaskConstraint) tuples, ready to register:
-            for tid, tc in learner.suggest_new_constraints("CHARGE_BUYER"):
-                propagator.register(tid, [tc])
-        """
         suggestions = []
  
         try:
@@ -487,10 +332,9 @@ class ConstraintLearner:
                     total = sum(value_counts.values())
                     for val, count in value_counts.items():
                         if count / total >= dominance_threshold:
-                            # This value appears in >= threshold% of failures
-                            # Create a constraint that blocks it
+                           
                             learned_name = f"learned_{task_id}_{var}_not_{val}"
-                            blocking_val = val   # capture for closure
+                            blocking_val = val   
  
                             tc = TaskConstraint(
                                 name      = learned_name,
@@ -509,7 +353,6 @@ class ConstraintLearner:
         return f"{self.KEY_PREFIX}:{task_id}:{constraint_name}"
  
     def _snapshot(self, lkb) -> dict:
-        """Extract a flat, serialisable snapshot of LKB state."""
         try:
             if hasattr(lkb, '_params'):
                 return {

@@ -11,3 +11,13 @@ Vector_DB/
 .env
 label_map.json
 .DS_Store
+Evaluation/wf1_results.json
+Evaluation/results_handcrafted.json
+Evaluation/results_k3.json
+Evaluation/results_pass1.json
+Evaluation/wf2_results.json
+Evaluation/wf3_results.json
+Evaluation/wf4_results.json
+Evaluation/wf5_results.json
+Evaluation/wf6a_results.json
+Evaluation/wf6b_results.json

@@ -2,55 +2,18 @@ from Agent.Core.Trace_Logger import global_trace
 
 
 class Observer:
-    """
-    DEFECTS FIXED FROM UPLOADED VERSION
-    ═════════════════════════════════════
-    D1  subscribe() if-condition was inverted:
-          if var_name in self.subscriptions  ← only ran when key EXISTED
-        Fix: remove the condition entirely — always store.
-
-    D2  subscribe() called self.subscriptions.append(var_name):
-        self.subscriptions is a dict — dicts have no .append().
-        This raised AttributeError on every subscribe() call.
-        Fix: self.subscriptions[var_name] = (task_id, priority)
-
-    D3  subscribe() accepted only var_name — task_id was never stored.
-        on_update_received reads self.subscriptions[var_name] expecting
-        a task_id string. Without task_id the recovery replan path
-        (replan_depth > 0) always routes to the wrong task.
-        Fix: subscribe(self, var_name, task_id, priority=10)
-
-    D4  _build_context read self.lkb._params but LocalKnowledgeBase
-        stores state in self.state, not self._params → always returned {}.
-        Fix: try self.lkb.state first, then _params, then get_all().
-    """
-
     def __init__(self, agent_id, triggering_module, lkb, conditional_function):
         self.agent_id             = agent_id
         self.triggering_module    = triggering_module
         self.lkb                  = lkb
         self.conditional_function = conditional_function
-        self.subscriptions        = {}   # var_name → (task_id, priority)
+        self.subscriptions        = {}   
 
-    # ──────────────────────────────────────────────────────────
-    # MAIN ENTRY POINT
-    # ──────────────────────────────────────────────────────────
+
 
     async def on_update_received(self, var_name, new_value, replan_depth: int = 0):
-        """
-        React to a variable change in the LKB.
-
-        Called by:
-          - External environment (sensor, API, user input) → depth=0
-          - TriggeringModule._execute_plan on operator failure → depth=N+1
-
-        depth=0  → routes to evaluate_and_trigger() — RAG selects task
-        depth>0  → routes to _activate() directly — task known from subscription
-        """
-        # 1. Write to LKB
         self.lkb.update_param(var_name, new_value)
 
-        # 2. Check subscription
         if var_name not in self.subscriptions:
             global_trace.add_log(
                 self.agent_id,
@@ -59,9 +22,8 @@ class Observer:
             )
             return {"message": "No subscription"}
 
-        task_id, priority = self.subscriptions[var_name]   # D3 FIX: unpack tuple
+        task_id, priority = self.subscriptions[var_name]   
 
-        # 3. Evaluate conditional function
         is_triggered = False
         if self.conditional_function:
             try:
@@ -81,7 +43,6 @@ class Observer:
             )
             return {"message": "Condition not met"}
 
-        # 4. Add trace node
         node_label = (
             f"FAILURE_REPLAN: {var_name}"
             if var_name.endswith("_failed") or var_name.endswith("_error")
@@ -94,9 +55,7 @@ class Observer:
             node_type = node_type
         )
 
-        # 5. Route based on depth
         if replan_depth == 0:
-            # Fresh environmental trigger — RAG selects the task
             context = self._build_context(var_name, new_value)
             global_trace.add_log(
                 self.agent_id,
@@ -109,7 +68,6 @@ class Observer:
             )
 
         else:
-            # Failure recovery — task_id known from subscription
             depth_tag = f" [replan depth={replan_depth}]"
             global_trace.add_log(
                 self.agent_id,
@@ -140,10 +98,6 @@ class Observer:
 
         lkb_snapshot[var_name] = new_value
         return lkb_snapshot
-
-    # ──────────────────────────────────────────────────────────
-    # SUBSCRIPTION MANAGEMENT
-    # ──────────────────────────────────────────────────────────
 
     def subscribe(self, var_name: str, task_id: str, priority: int = 10):
        

@@ -17,7 +17,6 @@ class TriggeringModule:
             "[Trigger] Reasoning to identify suitable task from LKB context"
         )
 
-        # ── Build method summary from registered methods ───────
         method_options = []
         for task_id, method_list in self.planner.methods.items():
             for method in (method_list if isinstance(method_list, list)
@@ -36,12 +35,10 @@ class TriggeringModule:
             )
             return
 
-        # ── Build objective summary ────────────────────────────
         obj = {}
         if hasattr(self.agent, 'comm_module') and self.agent.comm_module:
             obj = self.agent.comm_module.agent_objective
 
-        # Strip internal keys from context before sending to Gemini
         clean_context = {
             k: v for k, v in (context if isinstance(context, dict)
                                else {}).items()
@@ -115,7 +112,7 @@ class TriggeringModule:
 
 
     async def _activate(self, task_id: str, origin_node, replan_depth: int = 0):
-        # ── Depth guard ④ ──────────────────────────────────────
+
         if replan_depth > self.max_replan_depth:
             global_trace.add_log(
                 self.agent.ID,
@@ -124,7 +121,7 @@ class TriggeringModule:
             )
             return
 
-        # ── Concurrency guard ──────────────────────────────────
+   
         if task_id in self.active_tasks:
             global_trace.add_log(
                 self.agent.ID,

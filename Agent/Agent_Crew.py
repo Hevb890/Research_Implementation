@@ -9,13 +9,7 @@ class AgentCrew:
         agent.crew = self
 
     async def relay_planning_request(self, sender_id, recipient_id, message_packet, parent_trace_id=None):
-        """
-        FACILITATOR: Transfers negotiation packets and return the response.
-        This allows for the recursive 'A talks to B, B talks back to A' loop
-        """
         if recipient_id in self.agents:
-            # We await the recipient's autonomous decision
-            # This will return either an 'EXECUTE' status or a 'COUNTER' packet
             response = await self.agents[recipient_id].accept_remote_planning(message_packet, parent_trace_id)
             return response
         

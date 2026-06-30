@@ -261,10 +261,11 @@ def build_crew_wf3(gemini_key, model_id, initial_state: dict) -> AgentCrew:
 
 def build_crew_wf4(gemini_key, model_id, initial_state: dict) -> AgentCrew:
     crew = AgentCrew()
+    buyer      = _build_agent("BUYER_AGENT",      {}, {}, gemini_key, model_id, initial_state)
     logistics  = _build_agent("LOGISTICS_AGENT",  {}, {}, gemini_key, model_id, initial_state)
     payment    = _build_agent("PAYMENT_AGENT",    PAYMENT_METHODS,    OPERATORS, gemini_key, model_id, initial_state)
     compliance = _build_agent("COMPLIANCE_AGENT", COMPLIANCE_METHODS, OPERATORS, gemini_key, model_id, initial_state)
-    crew.add_agent(logistics); crew.add_agent(payment); crew.add_agent(compliance)
+    crew.add_agent(logistics); crew.add_agent(payment); crew.add_agent(compliance); crew.add_agent(buyer)
     return crew
 
 
@@ -308,8 +309,11 @@ CHAIN_ORDER = {
               ("CATEGORY_AGENT", "PRICING_AGENT", "compute a market-competitive dynamic floor")],
     "WF-3":  [("PRICING_AGENT", "INVENTORY_AGENT", "verify stock and reserve units for the confirmed order"),
               ("INVENTORY_AGENT", "LOGISTICS_AGENT", "arrange shipment for the reserved units")],
-    "WF-4":  [("LOGISTICS_AGENT", "PAYMENT_AGENT", "validate payment and authorise the transaction"),
-              ("PAYMENT_AGENT", "COMPLIANCE_AGENT", "calculate tax and check trade restrictions")],
+    "WF-4": [
+        ("BUYER_AGENT",    "LOGISTICS_AGENT", "confirm dispatch arrangements for the order"),
+        ("LOGISTICS_AGENT", "PAYMENT_AGENT",  "validate payment and authorise the transaction"),
+        ("PAYMENT_AGENT",  "COMPLIANCE_AGENT", "calculate tax and check trade restrictions"),
+    ],
     "WF-5":  [("SELLER_AGENT", "COMPLIANCE_AGENT", "pre-check trade restrictions for this buyer country")],
     "WF-6a": [("BUYER_AGENT", "SELLER_AGENT", "inventory commitment for the offered price"),
               ("SELLER_AGENT", "CATEGORY_AGENT", "validate offer against category pricing policy"),
@@ -364,13 +368,6 @@ async def run_chain(crew: AgentCrew, chain: list) -> dict:
         return node_sequence[-1] if node_sequence else None
 
     def _absorb_op_trace(agent_id: str):
-        """
-        Pull this agent's recorded operator calls (from _wrap) into the
-        shared node_sequence/edges, then clear the agent's trace so the
-        SAME operator isn't double-counted if this agent is visited again
-        later in the chain (e.g. it never is in our linear chains, but this
-        keeps the function correct if a future workflow loops back).
-        """
         agent = crew.agents[agent_id]
         op_trace = agent.lkb.get_param("_op_trace") or []
         for op_node in op_trace:
@@ -381,30 +378,18 @@ async def run_chain(crew: AgentCrew, chain: list) -> dict:
 
     for sender_id, receiver_id, need in chain:
         sender = crew.agents[sender_id]
-
-        # 1. Absorb any operators the SENDER ran on its own turn before
-        #    this handoff (e.g. BUYER's COMPUTE_INITIAL_OFFER, if BUYER had
-        #    registered operators -- in our crews BUYER/PRICING-as-sender/
-        #    etc. are pass-through agents with {} operators, so this is a
-        #    no-op for them, but the mechanism is general).
         _absorb_op_trace(sender_id)
 
-        # 2. Record the handoff itself as an edge from the sender's last
-        #    node (or a synthetic SENDER_ID marker if it had no internal
-        #    nodes) to a synthetic HANDOFF marker, then to the receiver's
-        #    first operator node once absorbed below.
         handoff_marker = f"{sender_id}->{receiver_id}"
         if _last_node() is not None:
             edges.append((_last_node(), handoff_marker))
         else:
-            pass  # first node in the chain; handoff_marker becomes the root
+            pass  
         node_sequence.append(handoff_marker)
 
         response = await sender.speak(recipient_id=receiver_id, need=need, performative="CFP")
         handoffs_completed += 1
 
-        # 3. Absorb the RECEIVER's operator-level execution that just
-        #    happened inside accept_remote_planning() -> _activate().
         _absorb_op_trace(receiver_id)
 
         decision = response.get("decision") if isinstance(response, dict) else None
@@ -422,8 +407,6 @@ async def run_chain(crew: AgentCrew, chain: list) -> dict:
             stop_reason = f"UNRESOLVED at {receiver_id}: status={response.get('status')}"
             break
 
-        # Business-outcome check -- status="COMPLETED" only means no
-        # exception occurred; we must also check the pipeline's own result.
         if decision == "EXECUTE" and response.get("status") == "COMPLETED":
             receiver = crew.agents[receiver_id]
             business_stop = _business_stop_reason(receiver_id, receiver.lkb.get_all())
@@ -441,7 +424,6 @@ async def run_chain(crew: AgentCrew, chain: list) -> dict:
 
 
 def extract_comm_overhead(crew: AgentCrew) -> dict:
-    """Communication Rounds metric: total negotiation rounds across all agents' comm modules."""
     total_messages = 0
     rounds_per_thread = {}
     for agent_id, agent in crew.agents.items():
@@ -490,8 +472,14 @@ def _wf3_variants():
 
 def _wf4_variants():
     methods = ["VISA", "MASTERCARD", "PAYPAL", "AMEX", "CRYPTO", "BITCOIN", "BARTER", None]
-    return {f"V{i+1}": {"buyer_payment_method": m, "buyer_currency": "USD",
-                        "buyer_country": "LK", "agreed_price": 95.0}
+    return {f"V{i+1}": {
+                "buyer_payment_method": m,
+                "buyer_currency":       "USD",
+                "buyer_country":        "LK",
+                "agreed_price":         95.0,
+                "product_id":           1,
+                "dispatch_status":      "CONFIRMED",
+            }
             for i, m in enumerate(methods)}
 
 
