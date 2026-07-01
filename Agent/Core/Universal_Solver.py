@@ -1,71 +1,4 @@
-# ============================================================
-# Universal_Solver.py  —  Recursive async HTN planner
-#
-# FIVE features now active:
-#   ① DMS  ② CP  ③ Preconditions+Effects  ④ Reactive Replanning
-#   ⑤ AUTONOMOUS CONSTRAINT LEARNING  ← NEW
-#
-#   HTNSolver gains an optional `learner` (ConstraintLearner).
-#   Two recording sites in _decompose_compound:
-#     [B1] constraint_fn() FAIL  → learner.record_failure(method.target_task, ...)
-#     [B2] propagate()     FAIL  → learner.record_failure(violated subtask, ...)
-#   TriggeringModule._execute_plan handles the third site (precondition failures).
-#
-# THREE features previously active:
-#
-# ① DYNAMIC METHOD SELECTION
-#    _rank_methods() sorts by score_fn before constraint loop.
-#
-# ② CONSTRAINT PROPAGATION
-#    _propagate_before_recurse() prunes dead-end methods before
-#    any recursion using ConstraintPropagator.
-#
-# ③ OPERATOR PRECONDITIONS + EFFECTS  ← NEW this session
-#    _execute_operator() replaces the raw [op] list return.
-#    It wraps invoke() in three steps:
-#
-#      STEP 1 — PRECONDITION CHECK
-#        op.check_preconditions(lkb)
-#        If any precondition fails: raise PreconditionViolation.
-#        The solver catches this, logs it, and returns None
-#        so the caller can trigger replanning.
-#        This is the runtime complement to ② (propagation).
-#
-#      STEP 2 — INVOKE
-#        op.capability.invoke(agent_ref, context)
-#        The actual API call / computation.
-#
-#      STEP 3 — EFFECT APPLICATION
-#        op.apply_effects(lkb, result)
-#        Writes the operator's output into LKB immediately.
-#        Downstream operators in the same plan now see fresh state.
-#        This closes Gap 1 (operators never executed) and
-#        Gap 3 (stale LKB) from the original framework analysis.
-#
-#    The complete decision timeline is now:
-#
-#      PLANNING PHASE (pure LKB reads, no API calls)
-#      ────────────────────────────────────────────
-#      [A] Rank methods by score_fn                ← ①
-#      [B] For each ranked method:
-#           [B1] constraint_fn()                   ← original
-#           [B2] ConstraintPropagator.propagate()  ← ②
-#           [B3] Recurse into subtasks
-#           [B4] Backtrack on failure
-#
-#      EXECUTION PHASE (actual API calls + LKB writes)
-#      ───────────────────────────────────────────────
-#      [C] For each Operator in plan:
-#           [C1] check_preconditions(lkb)          ← ③
-#                Fail → PreconditionViolation → caller replans
-#           [C2] invoke()                          ← original
-#           [C3] apply_effects(lkb, result)        ← ③
-#                LKB updated → next operator sees fresh state
-# ============================================================
-
 from Agent.Core.Trace_Logger import global_trace
-from Agent.Core.HTN_Elements import PreconditionViolation, EffectApplicationError
-
 
 class HTNSolver:
 
@@ -85,11 +18,7 @@ class HTNSolver:
         self.agent_id   = agent_id
         self.agent_ref  = agent_ref
         self.propagator = propagator
-        self.learner    = learner   # ⑤
-
-    # ──────────────────────────────────────────────────────────
-    # PUBLIC ENTRY POINT
-    # ──────────────────────────────────────────────────────────
+        self.learner    = learner   
 
     async def plan(self, tasks, parent_node_id=None):
         if not tasks:
@@ -137,20 +66,18 @@ class HTNSolver:
 
     
 
-    def _rank_methods(self, task_id: str) -> list:
+    def _select_methods(self, task_id: str) -> list:
         candidates = self.methods.get(task_id, [])
         if not candidates:
-            return []
-
-        scored = [(method.score(self.lkb), method) for method in candidates]
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-
-        ranking_summary = "  |  ".join(f"{m.name}={s:.3f}" for s, m in scored)
+            []
+        names = [m.name for m in candidates]
         global_trace.add_log(
             self.agent_id,
-            f"[DMS] Ranked methods for '{task_id}': {ranking_summary}"
+            f"[HTN] Method candidates for '{task_id}' "
+            f"(declaration order): {names}"
         )
-        return [method for _, method in scored]
+        return candidates
+
 
    
 
@@ -174,17 +101,14 @@ class HTNSolver:
             f"Compound task '{task_id}' — selecting decomposition method"
         )
 
-        ranked_methods = self._rank_methods(task_id)
+        selected_methods = self._select_methods(task_id)
 
-        for method in ranked_methods:
-
-            # [B1] Binary gate
+        for method in selected_methods:
             if not method.is_applicable(self.lkb):
                 global_trace.add_log(
                     self.agent_id,
                     f"Method '{method.name}' skipped — constraint_fn FAILED"
                 )
-                # ⑤ Record: method-level constraint_fn failure
                 if self.learner:
                     self.learner.record_failure(
                         task_id         = method.target_task,
@@ -193,7 +117,6 @@ class HTNSolver:
                     )
                 continue
 
-            # [B2] Propagation pre-flight
             feasible, reason = self._propagate_before_recurse(method)
             if not feasible:
                 global_trace.add_log(
@@ -201,7 +124,6 @@ class HTNSolver:
                     f"Method '{method.name}' pruned — {reason} "
                     f"(saved recursion into {len(method.subtasks)} subtasks)"
                 )
-                # ⑤ Record: propagation-level constraint failure
                 if self.learner and self.propagator:
                     _, violations = self.propagator.propagate(method.subtasks, self.lkb)
                     for v in violations:
@@ -212,13 +134,11 @@ class HTNSolver:
                         )
                 continue
 
-            # [B3] Recurse
-            score = method.score(self.lkb)
+     
             global_trace.add_log(
-                self.agent_id,
-                f"Applying method '{method.name}' "
-                f"(score={score:.3f})  [CP] subtasks pre-validated ✓"
-            )
+                    self.agent_id,
+                    f"[HTN] Applying method '{method.name}'  [CP] subtasks pre-validated ✓"
+                )
 
             if parent_node_id:
                 try:
@@ -236,21 +156,18 @@ class HTNSolver:
                 if remaining_plan is not None:
                     return True
 
-            # [B4] Backtrack
             global_trace.add_log(
                 self.agent_id,
-                f"[DMS] Method '{method.name}' subtask planning failed — backtracking"
+                f"[HTN] Method '{method.name}' subtask planning failed — backtracking"
             )
 
         global_trace.add_log(
             self.agent_id,
-            f"[DMS][CP] No viable method found for '{task_id}'"
+            f"[HTN][CP] No viable method found for '{task_id}'"
         )
         return False
 
-    # ──────────────────────────────────────────────────────────
-    # PRIMITIVE TASK RESOLUTION
-    # ──────────────────────────────────────────────────────────
+
 
     async def _resolve_primitive(
         self, task_id, remaining_tasks, current_node_id, parent_node_id
@@ -298,8 +215,6 @@ class HTNSolver:
                 )
                 return None
 
-        # ── Execute operator inline ───────────────────────────
-        # Precondition check → invoke → apply effects → LKB updated
         ok, failed_pre = op.check_preconditions(self.lkb)
         if not ok:
             global_trace.add_log(
@@ -340,9 +255,8 @@ class HTNSolver:
             self.lkb.update_param(f"{op.task_id}_error", str(e))
             return False
 
-        # Wire graph
+
         if parent_node_id:
             global_trace.add_edge(parent_node_id, current_node_id, label="Atomic Step")
 
-        # Continue with remaining tasks — LKB now reflects this operator's effects
         return await self.plan(remaining_tasks, parent_node_id=parent_node_id)

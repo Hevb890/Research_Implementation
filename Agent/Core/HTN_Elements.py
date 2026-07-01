@@ -175,13 +175,12 @@ class Operator:
         )
 
 class Method:
-    def __init__(self, name, target_task, subtasks, constraint_fn, sop, score_fn=None, tool_schema=None):
+    def __init__(self, name, target_task, subtasks, constraint_fn, sop, tool_schema=None):
         self.name = name
         self.target_task = target_task
         self.subtasks = subtasks 
         self.constraint_fn = constraint_fn 
         self.sop = sop
-        self.score_fn = score_fn if score_fn is not None else (lambda lkb: 0.0)
         self.tool_schema = tool_schema or {
             "name":        target_task,
             "description": (
@@ -195,12 +194,6 @@ class Method:
                 "required":   [],
             },
         }
-
-    def score(self, lkb) -> float:
-        try:
-            return float(self.score_fn(lkb))
-        except Exception:
-            return 0.0
         
     def is_applicable(self, lkb) -> bool:
         try:
@@ -255,7 +248,7 @@ class ConstraintLearner:
             if hasattr(self.lkb, '_params'):
                 for key in self.lkb._params:
                     if key.startswith(self.KEY_PREFIX + ":"):
-                        parts = key.split(":", 3)   # acl, failure, task, constraint
+                        parts = key.split(":", 3)   
                         if len(parts) == 4:
                             label = f"{parts[2]}::{parts[3]}"
                             history = self._load(key)
