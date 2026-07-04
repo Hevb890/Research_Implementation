@@ -21,7 +21,6 @@ class CommunicationModule:
         self._compound_schemas = {}   
         self._primitive_schemas= {}   
 
-    # ── Context wiring ─────────────────────────────────────────────────
 
     def set_agent_context(
         self,
@@ -43,11 +42,8 @@ class CommunicationModule:
             if s and s.get("name")
         }
 
-        # Merged: compound overrides primitive for same name
         merged = {**self._primitive_schemas, **self._compound_schemas}
         self.tool_schemas = list(merged.values())
-
-    # ── Negotiation counter ────────────────────────────────────────────
 
     def update_counter(self, thread_id):
         self.negotation_count[thread_id] = (
@@ -71,7 +67,6 @@ class CommunicationModule:
         thread_key    = self._get_thread_key(sender_id, receiver_id)
         current_round = self.update_counter(thread_key)
         history       = self.threads.get(thread_key, [])
-        # Strip internal keys from LKB before sharing
         shareable = {
             k: v for k, v in lkb_state.items()
             if not any(k.startswith(p) for p in
@@ -88,7 +83,6 @@ class CommunicationModule:
             "constraints":      self.agent_objective.get("constraints", {}),
         }
 
-        # Natural language wrapper for trace log
         nl_text = self._generate_nl_wrapper(sender_id, receiver_id,
                                              situation, history)
         global_trace.add_log(sender_id,f"sender: {sender_id} , reciever: {receiver_id}, message: {nl_text}")
@@ -109,7 +103,6 @@ class CommunicationModule:
 
     def _generate_nl_wrapper(self, sender_id, receiver_id,
                               situation, history) -> str:
-        """Generate a human-readable description for the trace log."""
         recent = history[-2:] if history else []
         prompt = (
             f"You are {sender_id} communicating with {receiver_id}.\n"
@@ -127,7 +120,6 @@ class CommunicationModule:
             print(f"Gemini Response - {response.text}")
             return response.text.strip()
         except Exception:
-            # NL wrapper is non-critical — fall back to plain text
             return f"{sender_id} → {receiver_id}: {situation['need']}"
 
    
@@ -213,12 +205,11 @@ class CommunicationModule:
             except Exception as e:
                 err = str(e)
                 if attempt < 2 and ("503" in err or "429" in err or "UNAVAILABLE" in err):
-                    wait = 10 * (attempt + 1)   # 10s, 20s
+                    wait = 10 * (attempt + 1)   
                     time.sleep(wait)
                     continue
                 reason = f"Phase 1 error: {e}"
 
-        # ── COUNTER: return natural language proposal ──────────────────
         if decision == "COUNTER":
             self._log_thread(thread_key, receiver_id, sender_id,
                              "COUNTER", f"[NL] {counter_text or reason}")
@@ -233,9 +224,6 @@ class CommunicationModule:
                 "tool_call_args":  None,
             }
         
-
-
-        # ── REJECT: return natural language rejection ──────────────────
         if decision != "EXECUTE":
             self._log_thread(thread_key, receiver_id, sender_id,
                              "REJECT", f"[NL] {reason}")
@@ -258,7 +246,6 @@ class CommunicationModule:
         )
 
         all_declarations = self._build_function_declarations(round_num)
-        # Remove counter_proposal and reject — decision already made
         all_declarations = [
             d for d in all_declarations
             if d.name not in ("counter_proposal", "reject")
@@ -283,7 +270,6 @@ class CommunicationModule:
                 result = self._parse_gemini_function_call(
                     response, receiver_id, sender_id, thread_key
                 )
-                # Preserve the Phase 1 natural language reason
                 result["reason"] = reason
 
             
@@ -308,7 +294,6 @@ class CommunicationModule:
                
                 self._log_thread(thread_key, receiver_id, sender_id,
                                  "PHASE2_ERROR", str(e))
-                # Best effort: return EXECUTE with no specific tool
                 return {
                     "decision":        "EXECUTE",
                     "reason":          reason,
@@ -391,12 +376,9 @@ class CommunicationModule:
             },
         )
 
-    # ── System prompt builder ──────────────────────────────────────────
 
     def _extract_json(self, raw: str) -> dict:
         raw = raw.strip()
-
-        # 1. Strip markdown fences
         if "```" in raw:
             for part in raw.split("```"):
                 part = part.strip()
@@ -405,26 +387,19 @@ class CommunicationModule:
                 if part.startswith("{"):
                     raw = part
                     break
-
-        # 2. Extract first { ... } block
         brace_start = raw.find("{")
         brace_end   = raw.rfind("}") + 1
         if brace_start != -1 and brace_end > brace_start:
             raw = raw[brace_start:brace_end]
 
-        # 3. Fix trailing commas before } or ]
         raw = re.sub(r",\s*([}\]])", r"\1", raw)
 
-        # 4. Fix single-quoted keys and values
         raw = re.sub(r"'([^']+)'\s*:", r'"\1":', raw)
         raw = re.sub(r":\s*'([^']*)'",  r': "\1"', raw)
-
-        # 5. Python literals to JSON
         raw = raw.replace("None", "null")
         raw = raw.replace("True", "true")
         raw = raw.replace("False", "false")
 
-        # 6. Attempt to parse — if truncated, try to salvage
         try:
             return json.loads(raw.strip())
         except json.JSONDecodeError:
@@ -433,9 +408,7 @@ class CommunicationModule:
             open_string = clean.count('"') % 2 != 0
             if open_string:
                 salvaged = salvaged + '"'
-            # Remove trailing comma if present
             salvaged = re.sub(r",\s*$", "", salvaged.rstrip())
-            # Close the object
             if not salvaged.endswith("}"):
                 salvaged = salvaged + "}"
             return json.loads(salvaged)
@@ -474,7 +447,6 @@ class CommunicationModule:
             f"{round_note}"
         )
 
-    # ── Two-level resolver ─────────────────────────────────────────────
 
     def _resolve_task_id(self, tool_name: str) -> tuple:
         for name in self._compound_schemas:
@@ -485,7 +457,6 @@ class CommunicationModule:
                 return self._primitive_schemas[name]["name"], "primitive"
         return tool_name.upper(), "compound"   
 
-    # ── Utilities ──────────────────────────────────────────────────────
 
     def _format_history(self, history: list) -> str:
         if not history:
@@ -507,11 +478,9 @@ class CommunicationModule:
             "timestamp":   datetime.datetime.now().isoformat(),
         })
 
-    # ── Backward compatibility shims ───────────────────────────────────
 
     def generate_message(self, sender_id, reciever_id, performative,
                          content, constraints):
-        """Backward compat — calls build_situation_message."""
         try:
             lkb_state = (json.loads(constraints)
                          if isinstance(constraints, str)
@@ -528,7 +497,6 @@ class CommunicationModule:
 
     def interpret_incoming(self, reciever_id, incoming_message,
                            local_lkb, agent_collection=None):
-        """Backward compat — calls evaluate_situation_with_tools."""
         return self.evaluate_situation_with_tools(
             receiver_id     = reciever_id,
             incoming_packet = incoming_message,

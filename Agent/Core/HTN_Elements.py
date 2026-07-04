@@ -44,7 +44,6 @@ class Effect:
         return f"Effect(name={self.name!r})"
 
 class EffectApplicationError(Exception):
-    """Raised when an Effect's apply() function fails."""
     def __init__(self, effect_name: str, cause: Exception):
         self.effect_name = effect_name
         self.cause       = cause
@@ -52,7 +51,6 @@ class EffectApplicationError(Exception):
  
  
 class PreconditionViolation(Exception):
-    """Raised when a Precondition check fails at execution time."""
     def __init__(self, op_task_id: str, precondition_name: str):
         self.op_task_id        = op_task_id
         self.precondition_name = precondition_name
@@ -76,8 +74,6 @@ class TaskConstraint:
 
 
 class ConstraintPropagator:
-   
-
     def __init__(self):
         self._registry = {}
 
