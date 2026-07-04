@@ -9,3 +9,5 @@ networkx
 chromadb
 typing
 langgraph
+openai
+anthropic
