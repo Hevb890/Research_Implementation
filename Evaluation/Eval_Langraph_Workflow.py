@@ -376,15 +376,15 @@ def _wf6b_variants():
             "buyer_country": "LK", "buyer_currency": "USD",
             "buyer_payment_method": "VISA", "weight_kg": 1.0}
     return {
-        "V1": dict(base),  # clean run
-        "V2": {**base, "category_floor_pct": 1.50},  # force category block (floor > list price)
-        "V3": {**base, "stock_count_override": 0},     # zero stock
-        "V4": {**base, "stock_count_override": 1, "quantity": 5},  # partial stock
-        "V5": {**base, "buyer_payment_method": "CRYPTO"},          # invalid payment
-        "V6": {**base, "buyer_country": "RU"},                      # sanctioned, doesn't halt
-        "V7": {**base, "buyer_address": None},                      # missing address (logistics_verdict only, informational)
+        "V1": dict(base), 
+        "V2": {**base, "category_floor_pct": 1.50}, 
+        "V3": {**base, "stock_count_override": 0},    
+        "V4": {**base, "stock_count_override": 1, "quantity": 5},  
+        "V5": {**base, "buyer_payment_method": "CRYPTO"},          
+        "V6": {**base, "buyer_country": "RU"},                      
+        "V7": {**base, "buyer_address": None},                      
         "V8": {**base, "stock_count_override": 1, "quantity": 5,
-               "buyer_payment_method": "CRYPTO"},                    # combined faults
+               "buyer_payment_method": "CRYPTO"},                    
     }
  
  
@@ -448,10 +448,6 @@ def run_all() -> list:
             results.append(r)
     return results
  
- 
-# ─────────────────────────────────────────────────────────────────────────────
-# CLI
-# ─────────────────────────────────────────────────────────────────────────────
  
 def main():
     parser = argparse.ArgumentParser(description="Run LangGraph workflow baseline")

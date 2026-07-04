@@ -163,8 +163,8 @@ class VariantComparison:
     htn_tcr: float = 0.0
     htn_comm_mean: float = 0.0
     htn_comm_std:       float = 0.0
-    htn_nodes_mean:     float = 0.0
-    htn_edges_mean:     float = 0.0
+    htn_nodes_mode:     int = 0.0
+    htn_edges_consistent:     bool = True
     htn_acyclic_rate:   float = 0.0
     htn_elapsed_mean:   float = 0.0
 
@@ -177,8 +177,9 @@ class VariantComparison:
         comms                 = [r.comm_messages for r in self.htn_runs]
         self.htn_comm_mean    = statistics.mean(comms)
         self.htn_comm_std     = statistics.stdev(comms) if n > 1 else 0.0
-        self.htn_nodes_mean   = statistics.mean(r.node_count for r in self.htn_runs)
-        self.htn_edges_mean   = statistics.mean(r.edge_count for r in self.htn_runs)
+        node_counts = [r.node_count for r in self.htn_runs]
+        self.htn_nodes_mode = max(set(node_counts), key=node_counts.count)
+        self.htn_nodes_consistent = len(set(node_counts)) == 1
         self.htn_acyclic_rate = sum(r.is_acyclic for r in self.htn_runs) / n
         self.htn_elapsed_mean = statistics.mean(r.elapsed_sec for r in self.htn_runs)
 
@@ -242,8 +243,8 @@ def serialise(comparisons: list) -> list:
                 "tcr":            c.htn_tcr,
                 "comm_mean":      c.htn_comm_mean,
                 "comm_std":       c.htn_comm_std,
-                "nodes_mean":     c.htn_nodes_mean,
-                "edges_mean":     c.htn_edges_mean,
+                "nodes_mode":     c.htn_nodes_mode,
+                "nodes_consistent": c.htn_nodes_consistent,
                 "acyclic_rate":   c.htn_acyclic_rate,
                 "elapsed_mean":   c.htn_elapsed_mean,
                 "n_runs":         len(c.htn_runs),
@@ -290,12 +291,12 @@ def main():
         for vid in variant_ids:
             comp = asyncio.run(run_paired_variant(args.workflow, vid, gemini_key, model_id, args.htn_runs))
             comparisons.append(comp)
-            print(f"\n▶ {args.workflow} {vid}")
-            print(f"   LangGraph : tcr={comp.langgraph_run.tcr_success}  "
+            print(f"\n{args.workflow} {vid}")
+            print(f"LangGraph : tcr={comp.langgraph_run.tcr_success}  "
                   f"nodes={comp.langgraph_run.node_count}  edges={comp.langgraph_run.edge_count}  "
                   f"comm={comp.langgraph_run.comm_messages}  stop={comp.langgraph_run.stop_reason}")
-            print(f"   HTN (n={args.htn_runs}): tcr={comp.htn_tcr:.0%}  "
-                  f"nodes={comp.htn_nodes_mean:.1f}  edges={comp.htn_edges_mean:.1f}  "
+            print(f"HTN (n={args.htn_runs}): tcr={comp.htn_tcr:.0%}  "
+                  f"nodes={comp.htn_nodes_mode} ({'Yes' if comp.htn_nodes_consistent else 'No'})"
                   f"comm={comp.htn_comm_mean:.1f}±{comp.htn_comm_std:.1f}")
     else:
         parser.error("Specify --workflow WF-X or --all")

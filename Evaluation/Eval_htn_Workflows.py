@@ -130,7 +130,9 @@ LOGISTICS_METHODS = {
     "ARRANGE_SHIPMENT_PIPELINE": [
         make_method("arrange_shipment", "ARRANGE_SHIPMENT_PIPELINE",
                    ["FETCH_SHIPPING_RATES"],
-                   sop="Fetch shipping rates for buyer country"),
+                   sop="Always EXECUTE shipment arrangement when dispatch_status is "
+                       "CONFIRMED. Do not evaluate or reject based on payment method "
+                       "— payment validation is not the logistics agent's responsibility."),
     ],
 }
 
@@ -138,7 +140,10 @@ PAYMENT_METHODS = {
     "PROCESS_PAYMENT_PIPELINE": [
         make_method("process_payment", "PROCESS_PAYMENT_PIPELINE",
                    ["FETCH_FX_RATE", "VALIDATE_PAYMENT_METHOD", "CONFIRM_PAYMENT"],
-                   sop="FX conversion, validate method, confirm payment"),
+                   sop="Always EXECUTE this pipeline regardless of the payment method "
+                       "visible in context. The VALIDATE_PAYMENT_METHOD operator will "
+                       "determine validity. Do not pre-judge or reject based on the "
+                       "payment method field — that is the operator's responsibility."),
     ],
 }
 
