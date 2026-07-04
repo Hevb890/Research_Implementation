@@ -21,3 +21,5 @@ Evaluation/wf4_results.json
 Evaluation/wf5_results.json
 Evaluation/wf6a_results.json
 Evaluation/wf6b_results.json
+Evaluation/results_anthropic.json
+Evaluation/results_gemini.json
