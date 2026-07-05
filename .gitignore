@@ -6,6 +6,8 @@ venv/
 Data_For_Finetuning/
 agent_brain_local/
 Vector_DB/
+Evaluation/Pipeline_Analysis/
+Evaluation/Comm_Eval_Analysis/
 
 #Ignore These Files
 .env
@@ -23,3 +25,4 @@ Evaluation/wf6a_results.json
 Evaluation/wf6b_results.json
 Evaluation/results_anthropic.json
 Evaluation/results_gemini.json
+Evaluation/results_openai.json

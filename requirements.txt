@@ -11,3 +11,4 @@ typing
 langgraph
 openai
 anthropic
+matplotlib
