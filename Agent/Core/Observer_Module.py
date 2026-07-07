@@ -21,8 +21,7 @@ class Observer:
                 f"(value={new_value!r})"
             )
             return {"message": "No subscription"}
-
-        task_id, priority = self.subscriptions[var_name]   
+  
 
         is_triggered = False
         if self.conditional_function:
@@ -99,9 +98,9 @@ class Observer:
         lkb_snapshot[var_name] = new_value
         return lkb_snapshot
 
-    def subscribe(self, var_name: str, task_id: str, priority: int = 10):
+    def subscribe(self, var_name: str, priority: int = 10):
        
-        self.subscriptions[var_name] = (task_id, priority)   
+        self.subscriptions[var_name] = priority 
 
     def unsubscribe(self, var_name: str):
         self.subscriptions.pop(var_name, None)
