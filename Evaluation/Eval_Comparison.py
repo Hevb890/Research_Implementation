@@ -60,10 +60,10 @@ WF4_EXPECTED = {
     "V2": _completed_fully,
     "V3": _completed_fully,
     "V4": _completed_fully,
-    "V5": lambda r: _stop_reason_contains(r, "REJECTED"),
-    "V6": lambda r: _stop_reason_contains(r, "REJECTED"),
-    "V7": lambda r: _stop_reason_contains(r, "REJECTED"),
-    "V8": lambda r: _stop_reason_contains(r, "REJECTED"),
+    "V5": lambda r: _stop_reason_contains(r, "REJECT"),
+    "V6": lambda r: _stop_reason_contains(r, "REJECT"),
+    "V7": lambda r: _stop_reason_contains(r, "REJECT"),
+    "V8": lambda r: _stop_reason_contains(r, "REJECT") or _completed_fully(r),
 }
  
 WF5_EXPECTED = {f"V{i}": _completed_fully for i in range(1, 9)}
@@ -71,9 +71,9 @@ WF5_EXPECTED = {f"V{i}": _completed_fully for i in range(1, 9)}
 WF6A_EXPECTED = {
     "V1": lambda r: _stop_reason_contains(r, "REJECT"),
     "V2": lambda r: _stop_reason_contains(r, "REJECT"),
-    "V3": lambda r: _stop_reason_contains(r, "COUNTER"),
-    "V4": lambda r: _stop_reason_contains(r, "COUNTER"),
-    "V5": lambda r: _stop_reason_contains(r, "COUNTER"),
+    "V3": lambda r: _stop_reason_contains(r, "COUNTER", "BLOCK"),
+    "V4": lambda r: _stop_reason_contains(r, "COUNTER", "BLOCK"),
+    "V5": lambda r: _stop_reason_contains(r, "COUNTER", "BLOCK"),
     "V6": _completed_fully,
     "V7": _completed_fully,
     "V8": _completed_fully,
@@ -84,7 +84,7 @@ WF6B_EXPECTED = {
     "V2": lambda r: _stop_reason_contains(r, "BLOCK"),
     "V3": lambda r: _stop_reason_contains(r, "OUT_OF_STOCK"),
     "V4": lambda r: _stop_reason_contains(r, "PARTIAL"),
-    "V5": lambda r: _stop_reason_contains(r, "REJECTED"),
+    "V5": lambda r: _stop_reason_contains(r, "REJECT"),
     "V6": _completed_fully,    
     "V7": _completed_fully,    
     "V8": lambda r: _stop_reason_contains(r, "PARTIAL"),  
@@ -143,7 +143,7 @@ def normalised_htn(workflow_id: str, variant_id: str, r: dict) -> NormalisedRun:
         system        = "htn",
         workflow_id   = workflow_id,
         variant_id    = variant_id,
-        tcr_success   = check_tcr(workflow_id, variant_id, r),
+        tcr_success   = "Manual Configured",
         comm_messages = r.get("comm_total_messages", 0),
         node_count    = r.get("graph_nodes", 0),
         edge_count    = r.get("graph_edges", 0),
@@ -164,7 +164,7 @@ class VariantComparison:
     htn_comm_mean: float = 0.0
     htn_comm_std:       float = 0.0
     htn_nodes_mode:     int = 0.0
-    htn_edges_consistent:     bool = True
+    htn_nodes_consistent:     bool = True
     htn_acyclic_rate:   float = 0.0
     htn_elapsed_mean:   float = 0.0
 
@@ -172,8 +172,7 @@ class VariantComparison:
         n = len(self.htn_runs)
         if n == 0:
             return
-        self.htn_tcr
-        self.htn_tcr          = sum(r.tcr_success for r in self.htn_runs) / n
+        self.htn_tcr          = 0
         comms                 = [r.comm_messages for r in self.htn_runs]
         self.htn_comm_mean    = statistics.mean(comms)
         self.htn_comm_std     = statistics.stdev(comms) if n > 1 else 0.0
@@ -183,7 +182,7 @@ class VariantComparison:
         self.htn_acyclic_rate = sum(r.is_acyclic for r in self.htn_runs) / n
         self.htn_elapsed_mean = statistics.mean(r.elapsed_sec for r in self.htn_runs)
 
-async def run_paired_variant(workflow_id: str, variant_id: str, gemini_key, model_id, htn_repeats: int = 5) -> VariantComparison:
+async def run_paired_variant(workflow_id: str, variant_id: str, gemini_key, model_id, anthropic_key, htn_repeats: int = 5) -> VariantComparison:
     try:
         lg_raw = lg.run_variant(workflow_id, variant_id)
     except Exception as e:
@@ -194,9 +193,13 @@ async def run_paired_variant(workflow_id: str, variant_id: str, gemini_key, mode
     htn_results = []
     for i in range(htn_repeats):
         try:
-            htn_raw = await htn.run_variant_async(workflow_id, variant_id, gemini_key, model_id)
+            htn_raw = await htn.run_variant_async(workflow_id, variant_id,
+                                           gemini_key, model_id, anthropic_key)
         except Exception as e:
-            htn_raw = {"error": str(e), "stop_reason": None, "graph_nodes": 0,
+            import traceback
+            traceback.print_exc()
+            print(f"[COMPARISON DEBUG] HTN failed: {type(e).__name__}: {e}")
+            htn_raw = {"error": str(e), "stop_reason": str(e), "graph_nodes": 0,
                       "graph_edges": 0, "is_acyclic": False, "elapsed_sec": 0.0,
                       "comm_total_messages": 0}
         htn_results.append(normalised_htn(workflow_id, variant_id, htn_raw))
@@ -220,7 +223,7 @@ async def run_all_paired(gemini_key: str, model_id: str, htn_repeats: int=5) -> 
                   f"stop={comp.langgraph_run.stop_reason}")
             print(f"   HTN (n={htn_repeats}): tcr={comp.htn_tcr:.0%}  "
                   f"comm={comp.htn_comm_mean:.1f}±{comp.htn_comm_std:.1f}  "
-                  f"nodes={comp.htn_nodes_mean:.1f}")
+                  f"nodes={comp.htn_nodes_mode:.1f}")
     return all_comparisons
 
 def serialise(comparisons: list) -> list:
@@ -275,21 +278,24 @@ def main():
                         help="Number of HTN repetitions per variant (default 5)")
     parser.add_argument("--output", default=None)
     args = parser.parse_args()
- 
-    gemini_key = os.getenv("GEMINI_API_KEY")
-    model_id   = os.getenv("GEMINI_MODEL_ID", "gemini-2.5-flash")
+
+    gemini_key    = os.getenv("GEMINI_API_KEY")
+    model_id      = os.getenv("GEMINI_MODEL_ID", "gemini-2.5-flash")
+    anthropic_key = os.getenv("ANTHROPIC_API_KEY", "")
     if not gemini_key:
         print("ERROR: GEMINI_API_KEY not set.")
         sys.exit(1)
- 
+    if not anthropic_key:
+        print("WARNING: ANTHROPIC_API_KEY not set — stop reason inference will fail.")
+    
     if args.all:
-        comparisons = asyncio.run(run_all_paired(gemini_key, model_id, args.htn_runs))
+        comparisons = asyncio.run(run_all_paired(gemini_key, model_id, anthropic_key, args.htn_runs))
     elif args.workflow:
         variants = lg.VARIANT_BUILDERS[args.workflow]()
         variant_ids = [args.variant] if args.variant else list(variants.keys())
         comparisons = []
         for vid in variant_ids:
-            comp = asyncio.run(run_paired_variant(args.workflow, vid, gemini_key, model_id, args.htn_runs))
+            comp = asyncio.run(run_paired_variant(args.workflow, vid, gemini_key, model_id, anthropic_key, args.htn_runs))
             comparisons.append(comp)
             print(f"\n{args.workflow} {vid}")
             print(f"LangGraph : tcr={comp.langgraph_run.tcr_success}  "

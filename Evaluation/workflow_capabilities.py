@@ -4,24 +4,12 @@ import requests
 MOCK_API_BASE = os.getenv("MOCK_API_BASE", "http://127.0.0.1:8000")
 REQUEST_TIMEOUT = 5  
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# CONSTANTS — thresholds not sourced from the mock API (negotiation logic
-# itself is the system-under-test's job, not an external service's)
-# ─────────────────────────────────────────────────────────────────────────────
-
 LIST_PRICE              = 100.0
 SELLER_COST_BASIS       = 60.0
 SELLER_MIN_MARGIN_PCT   = 0.15
 ACCEPT_THRESHOLD_PCT    = 0.95
 CATEGORY_FLOOR_PCT      = 0.90
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# WF-1 / WF-6a — NEGOTIATION LOOP  (BUYER <-> SELLER)
-# Negotiation logic stays local — this is the orchestration layer being
-# tested, not an external service. No HTTP call here by design.
-# ─────────────────────────────────────────────────────────────────────────────
 
 def compute_initial_offer(state: dict) -> dict:
     """BUYER_AGENT: compute the opening offer from offer_pct * list_price."""
@@ -138,7 +126,7 @@ def verify_stock_availability(state: dict) -> dict:
     product_id     = state.get("product_id", 1)
     qty             = state.get("quantity", 1)
     override_stock  = state.get("stock_count_override")
-
+    print(f"[DEBUG VERIFY_STOCK] stock_count_override={state.get('stock_count_override')}  quantity={state.get('quantity')}")
     try:
         if override_stock is not None:
             stock = override_stock
@@ -157,6 +145,8 @@ def verify_stock_availability(state: dict) -> dict:
             state["inventory_verdict"] = "CONTINUE"
 
         state["available_qty"] = min(stock, qty)
+        print(f"[DEBUG VERIFY_STOCK] inventory_verdict={state.get('inventory_verdict')}")
+
         return {"status": "ok", "inventory_verdict": state["inventory_verdict"]}
 
     except requests.RequestException as e:
