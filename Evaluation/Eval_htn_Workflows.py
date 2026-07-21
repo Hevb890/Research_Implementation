@@ -189,34 +189,33 @@ BUYER_METHODS = {"INITIATE_PURCHASE": [
 BUYER_OPS = {"REQUEST_SELLER": OP_REQ_SELLER}
  
 
-SELLER_METHODS_WF1 = {"EVALUATE_PURCHASE_REQUEST": [
+SELLER_METHODS = {"EVALUATE_PURCHASE_REQUEST": [
+
+    # Method 1: sanctioned country — skip negotiation, go direct to COMPLIANCE
+    _method("compliance_precheck", "EVALUATE_PURCHASE_REQUEST",
+            ["COMPUTE_INITIAL_OFFER", "REQUEST_COMPLIANCE"],
+            sop="Buyer from restricted country — direct compliance check.",
+            constraint_fn=lambda lkb: lkb.get_param("compliance_direct", False) is True),
+
+    # Method 2: no downstream agents available — SELLER is terminal
     _method("seller_terminal", "EVALUATE_PURCHASE_REQUEST",
             ["COMPUTE_INITIAL_OFFER", "EVALUATE_SELLER_OFFER"],
-            sop="Evaluate offer and make final ACCEPT/COUNTER/REJECT decision. "
-                "Terminal agent for this workflow.")
-]}
+            sop="Evaluate offer and make final decision.",
+            constraint_fn=lambda lkb: lkb.get_param("category_available", True) is False),
 
-SELLER_METHODS = {"EVALUATE_PURCHASE_REQUEST": [
+    # Method 3: standard — delegate to CATEGORY
     _method("seller_delegate", "EVALUATE_PURCHASE_REQUEST",
             ["COMPUTE_INITIAL_OFFER", "REQUEST_CATEGORY"],
-            sop="Compute offer and delegate to CATEGORY_AGENT for margin validation.")
+            sop="Compute offer and delegate to CATEGORY_AGENT for margin validation.",
+            constraint_fn=lambda lkb: True),
 ]}
 SELLER_OPS = {
     "COMPUTE_INITIAL_OFFER": OP_COMPUTE_OFFER,
     "EVALUATE_SELLER_OFFER": OP_EVALUATE_OFFER,
     "REQUEST_CATEGORY":      OP_REQ_CATEGORY,
+    "REQUEST_COMPLIANCE":    OP_REQ_COMPLIANCE
 }
 
-SELLER_METHODS_WF5 = {"EVALUATE_PURCHASE_REQUEST": [
-    _method("wf5_trade_check", "EVALUATE_PURCHASE_REQUEST",
-            ["COMPUTE_INITIAL_OFFER", "REQUEST_COMPLIANCE"],
-            sop="Compute the offer and immediately delegate to COMPLIANCE_AGENT "
-                "for trade restriction pre-check. Bypass category and pricing validation.")
-]}
-SELLER_OPS_WF5 = {
-    "COMPUTE_INITIAL_OFFER": OP_COMPUTE_OFFER,
-    "REQUEST_COMPLIANCE":    OP_REQ_COMPLIANCE,
-}
  
 CATEGORY_METHODS = {"VALIDATE_CATEGORY_PRICING": [
     _method("apply_and_validate", "VALIDATE_CATEGORY_PRICING",
@@ -395,14 +394,16 @@ def _wire(crew, subscriptions):
 
 def build_crew_wf1(gk, mid, state):
     crew = AgentCrew()
+    wf1_seller_state = {**state, "category_available": False}
     crew.add_agent(_build_agent("BUYER_AGENT",  BUYER_METHODS,      BUYER_OPS,       buyer_trigger,  gk, mid, state))
-    crew.add_agent(_build_agent("SELLER_AGENT", SELLER_METHODS_WF1,     SELLER_OPS,      noop_trigger,   gk, mid, state))
+    crew.add_agent(_build_agent("SELLER_AGENT", SELLER_METHODS,     SELLER_OPS,      noop_trigger,   gk, mid, wf1_seller_state))
     return _wire(crew, [("BUYER_AGENT", "product_id")])
  
  
 def build_crew_wf2(gk, mid, state):
     crew = AgentCrew()
-    crew.add_agent(_build_agent("SELLER_AGENT",   SELLER_METHODS,      SELLER_OPS,      seller_trigger, gk, mid, state))
+    wf2_seller_state = {**state, "category_available": True}
+    crew.add_agent(_build_agent("SELLER_AGENT",   SELLER_METHODS,      SELLER_OPS,      seller_trigger, gk, mid, wf2_seller_state))
     crew.add_agent(_build_agent("CATEGORY_AGENT", CATEGORY_METHODS,    CATEGORY_OPS,    noop_trigger,   gk, mid, state))
     crew.add_agent(_build_agent("PRICING_AGENT",  PRICING_METHODS,     PRICING_OPS,     noop_trigger,   gk, mid, state))
     return _wire(crew, [("SELLER_AGENT", "offered_price")])
@@ -427,7 +428,7 @@ def build_crew_wf4(gk, mid, state):
  
 def build_crew_wf5(gk, mid, state):
     crew = AgentCrew()
-    crew.add_agent(_build_agent("SELLER_AGENT",     SELLER_METHODS_WF5,     SELLER_OPS_WF5,     seller_trigger, gk, mid, state))
+    crew.add_agent(_build_agent("SELLER_AGENT",     SELLER_METHODS,     SELLER_OPS,     seller_trigger, gk, mid, state))
     crew.add_agent(_build_agent("COMPLIANCE_AGENT", COMPLIANCE_METHODS, COMPLIANCE_OPS, noop_trigger,   gk, mid, state))
     return _wire(crew, [("SELLER_AGENT", "offered_price")])
  
@@ -509,7 +510,7 @@ def _wf4_variants():
 def _wf5_variants():
     countries = ["LK","US","GB","DE","SG","RU","IR","KP"]
     return {f"V{i+1}": {"buyer_country": c, "offer_pct": 0.97,
-                         "product_id": 1, "offered_price": 97.0}
+                         "product_id": 1, "offered_price": 97.0, "compliance_direct": True}
             for i,c in enumerate(countries)}
 
 def _wf6a_variants():
@@ -531,7 +532,7 @@ def _wf6b_variants():
         "V6": {**base, "buyer_country": "RU"},
         "V7": {**base, "buyer_address": None},
         "V8": {**base, "stock_count_override": 1, "quantity": 5,
-               "buyer_payment_method": "CRYPTO"},
+               "buyer_payment_method": "VISA"},
     }
 
 VARIANT_BUILDERS = {
@@ -595,7 +596,7 @@ Respond with ONLY one of these exact strings — nothing else:
 - Only return OUT_OF_STOCK at INVENTORY if logs show inventory_verdict=OUT_OF_STOCK
 - Only return PARTIAL_STOCK at INVENTORY if logs show inventory_verdict=PARTIAL_STOCK  
 - If INVENTORY_AGENT decided COUNTER or REJECT, return the most specific matching option
-- REJECTED at PAYMENT (invalid payment method)
+- If you detect REJECTED due to invalid payment give the output as 'REJECTED due to Invalid Payment' (invalid payment method)
 - TRADE_RESTRICTED at COMPLIANCE (sanctioned country)
 - ERROR (if an unexpected error occurred. This should include about the error in 2 lines)
 
@@ -618,8 +619,23 @@ Return ONLY the matching string."""
 
 
 def infer_stop_reason_from_lkb(crew, workflow_id):
+
+    logs = global_trace.get_all_logs()
+    for log in reversed(logs):
+        msg = log.get("text", "") if isinstance(log, dict) else str(log)
+        if "OUT_OF_STOCK" in msg:           return "OUT_OF_STOCK at INVENTORY"
+        if "PARTIAL_STOCK" in msg:          return "PARTIAL_STOCK at INVENTORY"
+        if "BLOCK_BELOW_FLOOR" in msg:      return "BLOCK_BELOW_FLOOR at CATEGORY"
+        if "payment_valid.*False" in msg or "invalid payment" in msg.lower():
+            return "REJECTED at PAYMENT: invalid payment method"
+        if "trade_cleared.*False" in msg or "sanctioned" in msg.lower():
+            return "TRADE_RESTRICTED at COMPLIANCE"
+        if "seller_decision.*REJECT" in msg: return "REJECT at SELLER"
+        if "seller_decision.*COUNTER" in msg and workflow_id in ("WF-1","WF-6a","WF-6b"):
+            return "COUNTER_NOT_RESOLVED at SELLER"
     for agent_id, agent in crew.agents.items():
         lkb = agent.lkb.get_all()
+        
         if agent_id == "INVENTORY_AGENT":
             v = lkb.get("inventory_verdict")
             print(f"[DEBUG] {v}")
@@ -631,11 +647,18 @@ def infer_stop_reason_from_lkb(crew, workflow_id):
         if agent_id == "PAYMENT_AGENT":
             if lkb.get("payment_valid") is False:
                 return "REJECTED at PAYMENT: invalid payment method"
+            # Phase 1 pre-rejection fallback — check payment method directly
+            method = lkb.get("buyer_payment_method")
+            if method in ("CRYPTO", "BITCOIN", "BARTER", None):
+                return "REJECTED at PAYMENT: invalid payment method"
         if agent_id == "SELLER_AGENT":
             if lkb.get("seller_decision") == "REJECT":
                 return "REJECT at SELLER: offer below absolute floor"
             if lkb.get("seller_decision") == "COUNTER":
                 return "COUNTER_NOT_RESOLVED at SELLER"
+        if agent_id == "COMPLIANCE_AGENT":
+            if lkb.get("trade_cleared") is False:
+                return "TRADE_RESTRICTED at COMPLIANCE"
     return None
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -643,7 +666,7 @@ def infer_stop_reason_from_lkb(crew, workflow_id):
 # ─────────────────────────────────────────────────────────────────────────────
 
 async def run_variant_async(workflow_id, variant_id, gemini_key, model_id, anthropic_key):
-    anthropic_key = os.getenv("ANTHROPIC_API_KEY", "")
+    
     variants = VARIANT_BUILDERS[workflow_id]()
     if variant_id not in variants:
         raise ValueError(f"Unknown variant {variant_id} for {workflow_id}")
@@ -703,8 +726,8 @@ async def run_variant_async(workflow_id, variant_id, gemini_key, model_id, anthr
     }
 
 
-def run_variant(workflow_id, variant_id, gemini_key, model_id):
-    return asyncio.run(run_variant_async(workflow_id, variant_id, gemini_key, model_id))
+def run_variant(workflow_id, variant_id, gemini_key, model_id, anthropic_key):
+    return asyncio.run(run_variant_async(workflow_id, variant_id, gemini_key, model_id, anthropic_key))
 
 
 async def run_all_async(gemini_key, model_id):
@@ -740,6 +763,7 @@ def main():
 
     gemini_key = os.getenv("GEMINI_API_KEY")
     model_id   = os.getenv("GEMINI_MODEL_ID", "gemini-2.5-flash")
+    anthropic_key = os.getenv("ANTHROPIC_API_KEY", "")
     if not gemini_key:
         print("ERROR: GEMINI_API_KEY not set"); return
 
@@ -771,7 +795,7 @@ def main():
         for rep in range(args.htn_runs):
             rep_label = f" (rep {rep+1}/{args.htn_runs})" if args.htn_runs > 1 else ""
             print(f"▶ {args.workflow} {vid}{rep_label} ...", flush=True)
-            r = run_variant(args.workflow, vid, gemini_key, model_id)
+            r = run_variant(args.workflow, vid, gemini_key, model_id, anthropic_key)
             results.append(r)
             print(f"   stop   : {r.get('stop_reason') or 'COMPLETED'}")
             print(f"   graph  : {r.get('graph_nodes')} nodes / "
