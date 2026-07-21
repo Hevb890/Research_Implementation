@@ -66,18 +66,18 @@ class Observer:
                 origin_node = event_node_id
             )
 
-        else:
-            depth_tag = f" [replan depth={replan_depth}]"
-            global_trace.add_log(
-                self.agent_id,
-                f"[Observer] Failure signal '{var_name}' → "
-                f"recovery task '{task_id}'{depth_tag}"
-            )
-            await self.triggering_module._activate(
-                task_id,
-                event_node_id,
-                replan_depth=replan_depth
-            )
+        # else:
+        #     depth_tag = f" [replan depth={replan_depth}]"
+        #     global_trace.add_log(
+        #         self.agent_id,
+        #         f"[Observer] Failure signal '{var_name}' → "
+        #         f"recovery task '{task_id}'{depth_tag}"
+        #     )
+        #     await self.triggering_module._activate(
+        #         task_id,
+        #         event_node_id,
+        #         replan_depth=replan_depth
+        #     )
 
         return {"message": "Success"}
 

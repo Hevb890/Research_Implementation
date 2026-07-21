@@ -14,7 +14,7 @@ class HTNSolver:
     ):
         self.methods    = domain_methods
         self.operators  = operator_registry
-        self.lkb        = lkb
+        self.lkb        = agent_ref.lkb
         self.agent_id   = agent_id
         self.agent_ref  = agent_ref
         self.propagator = propagator
@@ -174,6 +174,14 @@ class HTNSolver:
     ):
         op = self.operators[task_id]
         if 'REQUEST' in op.task_id or 'TALK' in op.task_id:
+            ok, failed_pre = op.check_preconditions(self.agent_ref.lkb)
+            if not ok:
+                global_trace.add_log(
+                    self.agent_id,
+                    f"REQUEST '{task_id}' precondition FAILED: {failed_pre} — cascade halted"
+                )
+                self.lkb.update_param(f"{op.task_id}_failed", failed_pre)
+                return False
             target_agent = op.params.get("target_agent", "BROADCAST")
             intent       = op.params.get("intent", task_id)
 
@@ -209,13 +217,18 @@ class HTNSolver:
                 global_trace.add_log(
                     self.agent_id, "Negotiation in progress."
                 )
+            elif (isinstance(negotiation_result, dict) and negotiation_result.get("status") == "HALTED_WITH_NO_AGENT"):
+                global_trace.add_log(
+                    self.agent_id, "Halts the operation with unavailable receipient agent"
+                )
+                return None
             else:
                 global_trace.add_log(
                     self.agent_id, "Negotiation rejected. Backtracking."
                 )
                 return None
 
-        ok, failed_pre = op.check_preconditions(self.lkb)
+        ok, failed_pre = op.check_preconditions(self.agent_ref.lkb)
         if not ok:
             global_trace.add_log(
                 self.agent_id,

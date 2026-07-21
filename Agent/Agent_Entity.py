@@ -82,6 +82,15 @@ class Agent:
         else:
             self.is_waiting = False
 
+        if self.crew and recipient_id not in self.crew.agents:
+            global_trace.add_log(
+                self.ID,
+                f"[Speak] {recipient_id} not found in crew — cascade halts naturally"
+            )
+            return {
+                "status": "HALTED_WITH_NO_AGENT",
+                "reason": f"{recipient_id} is not in crew"
+            }
         message_packet = self.comm_module.build_situation_message(
             sender_id    = self.ID,
             receiver_id  = recipient_id,
