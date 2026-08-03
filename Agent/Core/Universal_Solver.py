@@ -140,18 +140,18 @@ class HTNSolver:
                     f"[HTN] Applying method '{method.name}'  [CP] subtasks pre-validated ✓"
                 )
 
-            if parent_node_id:
-                try:
-                    global_trace.add_edge(
-                        parent_node_id, current_node_id, label=method.name
-                    )
-                except Exception as e:
-                    global_trace.add_log("SYSTEM", f"GRAPH ERROR: {e}")
+            # if parent_node_id:
+            #     try:
+            #         global_trace.add_edge(
+            #             parent_node_id, current_node_id, label=method.name
+            #         )
+            #     except Exception as e:
+            #         global_trace.add_log("SYSTEM", f"GRAPH ERROR: {e}")
 
             sub_plan = await self.plan(method.subtasks, parent_node_id=current_node_id)
             if sub_plan is not None:
                 remaining_plan = await self.plan(
-                    remaining_tasks, parent_node_id=parent_node_id
+                    remaining_tasks, parent_node_id=current_node_id
                 )
                 if remaining_plan is not None:
                     return True
@@ -206,12 +206,7 @@ class HTNSolver:
                     self.agent_id,
                     f"Delegation to {target_agent} succeeded. LKB synced."
                 )
-                bridge_node_id = global_trace.add_node(
-                    f"Success: {intent}", target_agent, "COMMUNICATION"
-                )
-                global_trace.add_edge(
-                    current_node_id, bridge_node_id, label="Synced Result"
-                )
+    
             elif (isinstance(negotiation_result, dict)
                   and negotiation_result.get("status") == "IN_PROGRESS"):
                 global_trace.add_log(
@@ -272,4 +267,4 @@ class HTNSolver:
         if parent_node_id:
             global_trace.add_edge(parent_node_id, current_node_id, label="Atomic Step")
 
-        return await self.plan(remaining_tasks, parent_node_id=parent_node_id)
+        return await self.plan(remaining_tasks, parent_node_id=current_node_id)
